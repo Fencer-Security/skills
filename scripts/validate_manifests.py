@@ -69,6 +69,33 @@ SKILL_FRONTMATTER_SCHEMA: dict = {
 }
 
 
+# The plugin directory refuses image and font files it can't check, and Claude Code ignores `icon`.
+# The listing icon is uploaded in the directory instead.
+ASSET_SUFFIXES = {
+    ".bmp",
+    ".gif",
+    ".ico",
+    ".jpeg",
+    ".jpg",
+    ".otf",
+    ".png",
+    ".svg",
+    ".ttf",
+    ".webp",
+    ".woff",
+    ".woff2",
+}
+
+
+def find_assets(root: Path) -> list[str]:
+    return [
+        f"{path}: image or font file in a plugin; the plugin directory refuses these. "
+        "Remove it and upload the listing icon in the directory instead."
+        for path in sorted(root.glob("plugins/**/*"))
+        if path.is_file() and path.suffix.lower() in ASSET_SUFFIXES
+    ]
+
+
 def parse_skill_frontmatter(path: Path) -> dict:
     text = path.read_text()
     if not text.startswith("---\n"):
@@ -118,6 +145,8 @@ def main() -> int:
 
     for skill_md in REPO.glob("plugins/*/skills/*/SKILL.md"):
         errors += validate_skill(skill_md)
+
+    errors += find_assets(REPO)
 
     if errors:
         for err in errors:

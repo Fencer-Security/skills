@@ -51,7 +51,7 @@ def test_manifests_match_and_point_at_mcp_json() -> None:
     assert manifest["name"] == "fencer-intel"
     assert manifest["license"] == "Apache-2.0"
     assert manifest["mcpServers"] == "./.mcp.json"
-    assert manifest["version"] == "0.1.0"
+    assert manifest["version"] == "0.1.1"
 
 
 def test_marketplace_and_readme_list_the_plugin() -> None:

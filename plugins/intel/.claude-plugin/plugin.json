@@ -1,8 +1,7 @@
 {
   "name": "fencer-intel",
   "description": "Look up CVEs, KEV, EPSS, and package fixes on the public Fencer Intel feed (intel.fencer.dev) over MCP.",
-  "version": "0.1.0",
-  "icon": "./.claude-plugin/icon.png",
+  "version": "0.1.1",
   "privacyPolicyUrl": "https://www.fencer.dev/privacy-policy",
   "termsOfServiceUrl": "https://www.fencer.dev/terms-of-use",
   "supportUrl": "mailto:support@fencer.dev",
