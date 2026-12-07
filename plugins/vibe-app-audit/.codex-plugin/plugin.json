@@ -2,7 +2,6 @@
   "name": "vibe-app-audit",
   "description": "Security audit skills for vibe-coded projects — user-facing webapps, mobile apps, backend services, chat bots, scripts, and MCP servers / AI agents.",
   "version": "0.2.0",
-  "icon": "./.claude-plugin/icon.png",
   "privacyPolicyUrl": "https://www.fencer.dev/privacy-policy",
   "termsOfServiceUrl": "https://www.fencer.dev/terms-of-use",
   "supportUrl": "mailto:support@fencer.dev",

@@ -63,9 +63,8 @@ The Claude plugin directory scans every file in a plugin, including prose. Keep 
 
 - **Names:** prefix plugin names with `fencer-` (`fencer-intel`). A bare generic name like `intel`
   is held for resembling another listing.
-- **Manifest:** set `icon` (512–2048 px square PNG) and the link fields below in
-  `.claude-plugin/plugin.json`. Keep `.codex-plugin/plugin.json` identical (a test enforces it for
-  `intel`).
+- **Manifest:** set the link fields below in `.claude-plugin/plugin.json`. Keep
+  `.codex-plugin/plugin.json` identical (a test enforces it for `intel`).
 
     | Field               | Value                                                 |
     | ------------------- | ----------------------------------------------------- |
@@ -77,8 +76,10 @@ The Claude plugin directory scans every file in a plugin, including prose. Keep 
 
     Vulnerability reports go to `security@fencer.dev` (see `SECURITY.md`), not the support address.
 
-- **Icons:** save them uncompressed (`compress_level=0`, 256-colour palette). The scanner reads a
-  PNG's bytes as text, and compressed pixel data can match its download-and-run pattern by chance.
+- **No images or fonts:** don't ship image or font files in a plugin, and don't set `icon`. The
+  directory refuses image and font files it can't check, and Claude Code ignores `icon` at load
+  time. Upload the listing icon in the directory's Listing tab instead.
+  `scripts/validate_manifests.py` fails on any image or font under `plugins/`.
 - **Wording:** avoid the literal words `eval` and `uvx` in skill prose; the scanner reads them as
   download-and-run. Say "run it as code" instead. A grep that needs to find `eval` can use `[e]val`.
 - **Credentials:** don't spell out a metadata-service IP or `#!/usr/bin/env` in examples. Describe
