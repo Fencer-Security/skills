@@ -20,7 +20,7 @@
     {
       "name": "fencer-intel",
       "source": "./plugins/intel",
-      "description": "Public vulnerability intel from intel.fencer.dev — CVE triage, dependency lookup, and recent-vuln briefs over the Fencer Intel MCP server."
+      "description": "Public threat intel from intel.fencer.dev — CVE triage, dependency and malicious-package checks, vendor breaches and outages, and recent-threat briefs over the Fencer Intel MCP servers."
     }
   ]
 }

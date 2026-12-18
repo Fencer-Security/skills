@@ -24,7 +24,8 @@ NVD API but is not endorsed or certified by the NVD."
 3. If the tool returns an error that Intel has no entry, call `search` once with `q` set to that
    exact id and `limit` 5. Use a returned row only when its id or aliases are the id the user
    asked about. If nothing matches, say Fencer Intel has no entry for that id and stop. Do not
-   describe the vulnerability from memory.
+   describe the vulnerability from memory. A `MAL-` id, or a GHSA the user calls malware, is a
+   malware advisory, not a vulnerability entry: hand it to `intel-check-malware` instead.
 4. Read the fields the tool returned. Do not add scores, dates, packages, or exploits that are
    absent.
 
@@ -57,7 +58,7 @@ Lead with the priority and the canonical link. Then the evidence, then Sources.
 - EPSS: <score> (percentile <percentile>), or "no EPSS returned"
 - Public exploits: the links returned, or "none returned"
 - Fix: the versions and links returned, or "the feed does not list a fix"
-- Distro fixes, ATT&CK, ransomware groups, and vendor advisories only when the entry includes them, each with its license or credit object
+- Distro fixes, ATT&CK, ransomware groups, vendor advisories, and Wordfence records only when the entry includes them, each with its license, credit, or copyright object
 
 Sources
 <the Sources paragraph from using-intel.md>
@@ -67,8 +68,15 @@ Fill every angle-bracket from the entry. Leave a line out rather than writing a 
 does not have.
 
 Keep the user's alias in the first line when it differs from the canonical id ("GHSA-… is
-CVE-…"). Mention a maintainer advisory is unreviewed, and an inferred package is only probable,
-when those flags are set.
+CVE-…"). Mention a maintainer advisory is unreviewed, an inferred package is only probable, and a
+`provisional` entry is one vendor's word, when those flags are set. A distro fix with
+`subscription` set ships only to that paid stream's subscribers; say so.
+
+`wordfence` lists WordPress plugins, themes or core with affected and patched versions. Show the
+patched versions as fixes, and keep each record's `url` and `copyright` notice with them.
+
+If the user says the entry is wrong or missing something, offer to send it to the Fencer Intel team
+with `report_feedback` (see the shared reference). Send it only when they agree.
 
 Do not recommend a compensating control you did not read off the entry. The KEV `action` field is
 the exception: quote it when it is present.

@@ -1,5 +1,5 @@
 {
-  "recorded": "2026-11-17",
+  "recorded": "2026-12-18",
   "source": "POST https://intel.fencer.dev/mcp tools/list",
   "url": "https://intel.fencer.dev/mcp",
   "tools": [
@@ -15,21 +15,130 @@
         "vendor",
         "package",
         "published",
+        "listed_since",
+        "kev_added_since",
         "type",
-        "limit"
+        "sort",
+        "limit",
+        "context"
       ]
     },
     {
       "name": "get_vulnerability",
-      "arguments": ["id"]
+      "arguments": [
+        "id",
+        "context"
+      ]
     },
     {
       "name": "list_feed",
-      "arguments": ["filter", "tech", "ecosystem", "vendor", "limit", "cursor"]
+      "arguments": [
+        "filter",
+        "tech",
+        "ecosystem",
+        "vendor",
+        "listed_since",
+        "kev_added_since",
+        "limit",
+        "cursor",
+        "context"
+      ]
     },
     {
       "name": "check_stack",
-      "arguments": ["lockfile", "filename", "packages"]
+      "arguments": [
+        "lockfile",
+        "filename",
+        "packages",
+        "context"
+      ]
+    },
+    {
+      "name": "report_feedback",
+      "arguments": [
+        "kind",
+        "message",
+        "id",
+        "tool",
+        "context"
+      ]
+    },
+    {
+      "name": "search_incidents",
+      "arguments": [
+        "q",
+        "limit",
+        "context"
+      ]
+    },
+    {
+      "name": "get_incident",
+      "arguments": [
+        "id",
+        "context"
+      ]
+    },
+    {
+      "name": "list_incidents",
+      "arguments": [
+        "provider",
+        "category",
+        "kind",
+        "security",
+        "major",
+        "open",
+        "region",
+        "since",
+        "limit",
+        "cursor",
+        "context"
+      ]
+    },
+    {
+      "name": "get_provider_status",
+      "arguments": [
+        "provider",
+        "context"
+      ]
+    },
+    {
+      "name": "check_vendors",
+      "arguments": [
+        "vendors",
+        "context"
+      ]
+    },
+    {
+      "name": "check_packages",
+      "arguments": [
+        "packages",
+        "lockfile",
+        "filename",
+        "installedAt",
+        "context"
+      ]
+    },
+    {
+      "name": "report_incident_feedback",
+      "arguments": [
+        "kind",
+        "message",
+        "incident",
+        "provider",
+        "field",
+        "tool",
+        "context"
+      ]
+    },
+    {
+      "name": "request_vendor",
+      "arguments": [
+        "name",
+        "status_url",
+        "domain",
+        "reason",
+        "context"
+      ]
     }
   ]
 }

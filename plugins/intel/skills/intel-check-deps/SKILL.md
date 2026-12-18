@@ -1,13 +1,13 @@
 ---
 name: intel-check-deps
-description: Look up known vulnerabilities and fixed versions for a package list, lockfile excerpt, or SBOM on the public Fencer Intel feed. Use when the user pastes dependencies, a lockfile, or an SBOM and asks which vulns affect those versions or what to upgrade to. Sends that list to https://intel.fencer.dev. This is a feed lookup, not a full scanner. Cites https://intel.fencer.dev/<id> and reports an empty result when the feed returns no matches.
+description: Look up known vulnerabilities, malicious versions, and fixed versions for a package list, lockfile excerpt, or SBOM on the public Fencer Intel feed. Use when the user pastes dependencies, a lockfile, or an SBOM and asks which vulns affect those versions, whether any of them is malware, or what to upgrade to. Sends that list to https://intel.fencer.dev. This is a feed lookup, not a full scanner. Cites https://intel.fencer.dev/<id> and reports an empty result when the feed returns no matches.
 allowed-tools: Read
 ---
 
 # Check dependencies against the public feed
 
-This skill answers: for these exact versions, which entries does Fencer Intel already list, and
-which versions does it say fix them?
+This skill answers: for these exact versions, which entries does Fencer Intel already list, is any
+version published as malware, and which versions does the feed say fix the rest?
 
 It is a lookup. It does not build a call graph, check reachability, run a registry, or scan a host.
 A package with no match is not certified safe.
@@ -46,8 +46,8 @@ bare package name.
    file and a package list unless the user asked for both.
 2. If the MCP tool is not connected, stop after the setup pointer in the shared reference. Do not
    send the file anywhere else.
-3. Read `findings`, `os`, `unchecked`, `eol`, and `other` from the result. Ignore keys you were
-   not given.
+3. Read `malicious`, `findings`, `os`, `unchecked`, `eol`, `wordfence`, and `other` from the
+   result. Ignore keys you were not given.
 4. For a finding you are going to describe beyond id, severity, and the fixed version in the
    stack result, call `get_vulnerability` for that id. That is where KEV detail, EPSS, distro
    `license` objects, and `credit` objects live. Skip the extra call when the stack row is enough
@@ -57,9 +57,19 @@ bare package name.
 
 State up front that this is a Fencer Intel lookup of the versions they supplied, not a scan.
 
+**Malicious packages come first**, before any vulnerability, when `malicious` is non-empty. For each
+item: the package, the version, the matched `range` when present, and a link to
+`https://intel.fencer.dev/malware/<id>` with the advisory's own `url` beside it. Keep its `credit`
+object verbatim. Then say plainly: remove that version, and treat every machine and CI runner that
+pulled it as compromised (rotate the credentials it could reach). If the user wants to know whether
+they pulled it inside a campaign's exposure window, hand off to `intel-check-malware`.
+
 Sort language findings in this order, and keep the tool's order inside a group. A stack finding
-carries `kev` as the date added when the entry is in CISA KEV, and `epss` as a number. It does not
-carry the exploit list; do not claim a public exploit unless `get_vulnerability` returned one.
+carries `kev` as the date added when the entry is in CISA KEV (the key is absent otherwise), and
+`epss` as a number; `get_vulnerability` returns `epss` as an object with `score`, `percentile` and
+`date`. A stack finding does not carry the exploit list; claim a public exploit only when
+`get_vulnerability` returned a non-empty `exploits` list, not from reference tags or the CVSS
+vector.
 
 1. `kev` is set
 2. `critical` is true, or `epss` >= 0.1, or `severity` is `critical`
@@ -69,23 +79,34 @@ carry the exploit list; do not claim a public exploit unless `get_vulnerability`
 For each finding:
 
 - Link the canonical id to `https://intel.fencer.dev/<id>`.
-- Show the package name and version that matched, and the `fixed` versions returned.
+- Show the package name and version that matched, and the `fixed` versions returned (both under
+  the finding's `packages[]`).
 - If `unreviewed` is true, say GitHub has not reviewed it.
 - If `inferred` is true, say the package is only probable.
+- If it carries a `wordfence` record, show its patched versions and keep its `url` and
+  `copyright` notice with them.
 
 Then, when those arrays are non-empty:
 
-- **OS packages** — distro, release, package, version, fixed version. Arch rows with
-  `possible: true` are "may be affected". Ubuntu, Alpine, and Azure Linux rows get the license
-  line from the shared reference.
-- **Not checked** — the package, version, and `reason`. Do not turn these into findings.
+- **OS packages** — distro, release, package, version, fixed version, or `state` `not-fixed` /
+  `wont-fix`. Arch rows with `possible: true` are "may be affected". A fix with `subscription` set
+  ships only to that paid stream. Ubuntu, Alpine, and Azure Linux rows get the license line from the
+  shared reference.
+- **WordPress records with no CVE** — top-level `wordfence` objects, with their `url` and
+  `copyright` notice.
+- **Not checked** — the package, version, and `reason`. Reason `malware` means a malware advisory
+  names it with a range Intel can't compare: say it may be malicious. Do not turn the others into
+  findings.
 - **Out of support** — the `eol` rows, with the endoflife.date link returned. Separate from vulns.
-- **Other ids** — mostly malicious-package ids that are not Intel entries. List the ids returned
-  and do not describe them further.
+- **Other ids** — ids that are not Intel entries. List the ids returned and do not describe them
+  further.
 
-If `findings` and `os` are both empty, say the feed returned no matches for these versions. Repeat
-that this is not a safety verdict. Still include unchecked, eol, and other rows when they exist.
+If `malicious`, `findings` and `os` are all empty, say the feed returned no matches for these
+versions. Repeat that this is not a safety verdict. Still include unchecked, eol, and other rows
+when they exist.
 
 Close with the `feed` URL from the result when the tool returned one, and the Sources paragraph.
 
-An upgrade suggestion may name only a version the tool listed.
+An upgrade suggestion may name only a version the tool listed. When several findings on one
+package list different fixes, give each finding's fix; you may say which listed version is the
+highest, but not that it fixes everything, since the feed does not say so.
