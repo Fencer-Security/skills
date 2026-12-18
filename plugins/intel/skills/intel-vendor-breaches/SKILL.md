@@ -50,7 +50,7 @@ newest first) and `refs`. Group posts from the same provider that describe one e
 Lead with one line per vendor: breached in the window (with the latest date), a security incident
 other than a breach, or nothing on file. Then one block per incident, newest first:
 
-- **[title](page)** — provider, `kind`, `status`, `impact` (and `triage.impact` labelled as Fencer
+- **title**, as a markdown link to its `page` — provider, `kind`, `status`, `impact` (and `triage.impact` labelled as Fencer
   Intel's reading when it differs; `triage.before` only when it differs from `kind` or `impact`)
 - Started `startedAt`; resolved `resolvedAt`, or "still open"
 - What the vendor says: two or three sentences from the newest `updates` (the `summary` is cut

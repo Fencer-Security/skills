@@ -50,7 +50,7 @@ fields, not a judgement of how exposed the user's own systems are.
 Lead with the priority and the entry linked to its `url` field. Then the evidence, then Sources.
 
 ```markdown
-**<priority>** — [<id>](url)
+**<priority>** — <id>, as a markdown link to the entry's `url`
 
 - Severity: <severity>, CVSS <score> — omit the score when the entry has none
 - CISA KEV: added <kev.added>, or "not in KEV". Quote `kev.action` when it is present.

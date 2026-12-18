@@ -162,13 +162,18 @@ def find_directory_wording(root: Path) -> list[str]:
 # manual review ("Text changed in a plugin with commands"), so such a plugin cites the links its MCP
 # tools return instead. Add a plugin here when its next update clears its web addresses.
 WEB_ADDRESS_FREE = {"intel"}
+# What the directory files under "download, web address, or link": addresses, domain-like names
+# (it flagged "endoflife.date"), markdown link syntax, and the words for them (fencer-intel 0.2.3).
 WEB_ADDRESS = re.compile(
-    r"https?://|\bwww\.|\bmailto:|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:dev|com|org|net|io|app|ai|co|gov|edu)\b",
+    r"https?://|\bwww\.|\bmailto:"
+    r"|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:dev|com|org|net|io|app|ai|co|gov|edu|date)\b"
+    r"|\]\(|\bweb address|\bfetch\w*",
     re.I,
 )
-# README.md is for people and .mcp.json is configuration; the directory flagged neither. The listing
-# fields in plugin.json are read only by the directory, and author.url (the only nested "url",
-# indented four spaces) must stay as the live version has it.
+# README.md is for people and .mcp.json is configuration; the directory flagged neither. In
+# .claude-plugin/plugin.json the listing fields are read only by the directory, and author.url (the
+# only nested "url", indented four spaces) must stay as the live version has it. The directory
+# flagged the same fields in .codex-plugin/plugin.json, so that manifest leaves them out.
 WEB_ADDRESS_FILES_EXEMPT = {"README.md", ".mcp.json"}
 LISTING_FIELDS = re.compile(r'^\s*"(?:privacyPolicyUrl|termsOfServiceUrl|supportUrl|documentationUrl)":|^\s{4}"url":')
 
@@ -184,7 +189,7 @@ def find_web_addresses(root: Path) -> list[str]:
                 continue
             rel = path.relative_to(root).as_posix()
             for lineno, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
-                if path.name == "plugin.json" and LISTING_FIELDS.match(line):
+                if rel.endswith(".claude-plugin/plugin.json") and LISTING_FIELDS.match(line):
                     continue
                 match = WEB_ADDRESS.search(line)
                 if match:

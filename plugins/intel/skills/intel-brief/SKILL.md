@@ -75,7 +75,7 @@ supply-chain campaigns**, **New vendor breaches**.
 
 For each vulnerability row:
 
-- `[<id>](url)` — title
+- <id> as a markdown link to its `url` — title
 - severity, CVSS score if present, EPSS if present, KEV added date if present
 - one line on the fix only when `has_fix` is true; the list row does not include the version. Call
   `get_vulnerability` for the fixed versions when the user asked what to upgrade, and only for the
@@ -84,7 +84,7 @@ For each vulnerability row:
 
 For each campaign or breach row:
 
-- `[<title>](page)` — provider (for Have I Been Pwned records, the breached site from the title),
+- <title> as a markdown link to its `page` — provider (for Have I Been Pwned records, the breached site from the title),
   `startedAt`, `resolvedAt` when it is earlier, `status`, `impact`, and `triage.impact` labelled as
   Fencer Intel's reading when it differs
 - one sentence from `summary`, as the source's words

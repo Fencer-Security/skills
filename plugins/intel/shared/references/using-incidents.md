@@ -154,7 +154,7 @@ in this session. If a lookup returns nothing, say so. Do not fill the gap from m
 
 ## Links
 
-Every result carries the link to cite. Never build a link from an id, and never write a web address
+Every result carries the link to cite. Never build a link from an id, and never write an address
 that is not in a tool result.
 
 - An incident you name links to its `page` field, with the vendor's own `url` beside it. A campaign

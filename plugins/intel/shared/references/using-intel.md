@@ -105,7 +105,7 @@ No matches means the feed found none. It does not mean the packages are safe.
   matched. Say it was not checked.
 - `subscription` on a distro fix (Ubuntu Pro, Debian ELTS, SUSE LTSS) — only that paid stream's
   subscribers get the fix. Say so.
-- `eol` — endoflife.date says the version is out of support. That is not, by itself, a
+- `eol` — the endoflife-date project says the version is out of support. That is not, by itself, a
   vulnerability.
 
 ## Distros the public feed does not publish
@@ -126,7 +126,7 @@ them.
 
 ## Links
 
-Every result carries the link to cite. Never build a link from an id, and never write a web address
+Every result carries the link to cite. Never build a link from an id, and never write an address
 that is not in a tool result.
 
 - A vulnerability you name is a markdown link to its `url` field. `search`, `list_feed` and
@@ -144,7 +144,7 @@ The public site requires this whenever you state facts from the vulnerability fe
 with the Sources paragraph. Copy it unchanged:
 
 ```text
-Data from the CVE Program, the GitHub Advisory Database (CC BY 4.0), OSV, NIST NVD, CISA, ENISA, FIRST, OffSec, Rapid7, the Haskell, R Consortium, OCaml and Julia security advisory databases, Bitnami, Anchore, Debian, Red Hat (CC BY 4.0), SUSE, openSUSE, AlmaLinux, Rocky Linux, Canonical (Ubuntu), Alpine Linux, Microsoft (Azure Linux, MIT), Docker (Docker Hardened Images, Apache-2.0), the Arch Linux security team, CISA's ICS and IT advisories and Red Hat VEX (CC BY 4.0) under their respective terms; Ubuntu and Alpine fixes are CC BY-SA 4.0. This product uses data from the NVD API but is not endorsed or certified by the NVD. ATT&CK technique mappings by the MITRE Center for Threat-Informed Defense (Apache-2.0); © 2026 The MITRE Corporation, reproduced and distributed with the permission of The MITRE Corporation; ATT&CK® is a registered trademark of The MITRE Corporation. Ransomware groups from the Ransomware Vulnerability Matrix by BushidoUK, CC BY 4.0, reformatted per CVE. Maintainers' repository security advisories from GitHub: facts and a link only, the advisories stay with their authors on GitHub. Zero-day listings from Google Project Zero's 0day In-the-Wild tracker. End-of-life data from endoflife.date (MIT). WordPress plugin, theme and core data from Wordfence Intelligence, copyright Defiant Inc., under Defiant's licence, shown with each record's link and notice.
+Data from the CVE Program, the GitHub Advisory Database (CC BY 4.0), OSV, NIST NVD, CISA, ENISA, FIRST, OffSec, Rapid7, the Haskell, R Consortium, OCaml and Julia security advisory databases, Bitnami, Anchore, Debian, Red Hat (CC BY 4.0), SUSE, openSUSE, AlmaLinux, Rocky Linux, Canonical (Ubuntu), Alpine Linux, Microsoft (Azure Linux, MIT), Docker (Docker Hardened Images, Apache-2.0), the Arch Linux security team, CISA's ICS and IT advisories and Red Hat VEX (CC BY 4.0) under their respective terms; Ubuntu and Alpine fixes are CC BY-SA 4.0. This product uses data from the NVD API but is not endorsed or certified by the NVD. ATT&CK technique mappings by the MITRE Center for Threat-Informed Defense (Apache-2.0); © 2026 The MITRE Corporation, reproduced and distributed with the permission of The MITRE Corporation; ATT&CK® is a registered trademark of The MITRE Corporation. Ransomware groups from the Ransomware Vulnerability Matrix by BushidoUK, CC BY 4.0, reformatted per CVE. Maintainers' repository security advisories from GitHub: facts and a link only, the advisories stay with their authors on GitHub. Zero-day listings from Google Project Zero's 0day In-the-Wild tracker. End-of-life data from the endoflife-date project (MIT). WordPress plugin, theme and core data from Wordfence Intelligence, copyright Defiant Inc., under Defiant's licence, shown with each record's link and notice.
 ```
 
 When the result includes these objects, copy `name`, `url`, and `attribution` (or the `copyright`

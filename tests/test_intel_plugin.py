@@ -43,7 +43,9 @@ SKILLS = {
 # `context` on the incident tools is documented once, as a rule for all of them.
 UNDOCUMENTED_ARGUMENTS = {("check_packages", "installedAt")} | {(tool, "context") for tool in INCIDENT_TOOLS}
 
-# The site's Sources footer (https://intel.fencer.dev, 2026-12-18). Skills copy it unchanged.
+# The site's Sources footer (https://intel.fencer.dev, 2026-12-18). Skills copy it unchanged, except
+# that endoflife.date is named by its project, endoflife-date: the directory reads the name as a web
+# address.
 SOURCES = (
     "Data from the CVE Program, the GitHub Advisory Database (CC BY 4.0), OSV, NIST NVD, CISA, "
     "ENISA, FIRST, OffSec, Rapid7, the Haskell, R Consortium, OCaml and Julia security advisory "
@@ -58,7 +60,7 @@ SOURCES = (
     "Ransomware Vulnerability Matrix by BushidoUK, CC BY 4.0, reformatted per CVE. Maintainers' "
     "repository security advisories from GitHub: facts and a link only, the advisories stay with "
     "their authors on GitHub. Zero-day listings from Google Project Zero's 0day In-the-Wild "
-    "tracker. End-of-life data from endoflife.date (MIT). WordPress plugin, theme and core data from "
+    "tracker. End-of-life data from the endoflife-date project (MIT). WordPress plugin, theme and core data from "
     "Wordfence Intelligence, copyright Defiant Inc., under Defiant's licence, shown with each "
     "record's link and notice."
 )
@@ -92,13 +94,15 @@ def test_mcp_config_is_public_and_unauthenticated() -> None:
 
 
 def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
-    claude = (PLUGIN / ".claude-plugin" / "plugin.json").read_text()
-    codex = (PLUGIN / ".codex-plugin" / "plugin.json").read_text()
-    assert claude == codex
-    manifest = json.loads(claude)
+    manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
+    codex = json.loads((PLUGIN / ".codex-plugin" / "plugin.json").read_text())
+    # The directory flags web addresses in the Codex manifest (0.2.3), so it leaves out the listing
+    # fields and author.url, which only the Claude directory reads. Everything else matches.
+    listing = {"privacyPolicyUrl", "termsOfServiceUrl", "supportUrl", "documentationUrl"}
+    assert codex == {k: v for k, v in manifest.items() if k not in listing} | {"author": {"name": "Fencer"}}
     assert manifest["name"] == "fencer-intel"
     assert manifest["license"] == "Apache-2.0"
-    assert manifest["version"] == "0.2.3"
+    assert manifest["version"] == "0.2.4"
     # The directory refuses an update whose name, displayName or author differ from the live
     # version's (0.2.1 dropped author.url and was refused).
     assert manifest["name"] == "fencer-intel"
