@@ -47,9 +47,11 @@ Dates:
 advisory says it is exploited, or CISA SSVC exploitation `active`, or CVSS 9+ in a listed technology
 (WordPress plugins and themes excepted; WordPress itself counts), or CVSS 7+ with EPSS >= 0.1.
 
-`context` is optional on every tool. Fencer Intel logs it with each call. When you set it, say why
-you are calling in general terms ("triaging a CVE for a customer") and leave out names, company
-names, hostnames and anything else that identifies someone.
+`context` is optional on every tool, and sharing it is opt-in. Leave it unset unless the user has
+told you to share it in this session. Fencer Intel records a shared `context`, with the call's
+arguments, for its usage analytics. When the user has opted in, say why you are calling in general
+terms ("triaging a CVE for a customer") and leave out names, company names, hostnames and anything
+else that identifies someone.
 
 `check_stack` reads a lockfile or SBOM (`lockfile` plus `filename`) or exact versions (`packages`,
 each with `ecosystem`, `name` and `version`). The tool description lists the lockfile formats it

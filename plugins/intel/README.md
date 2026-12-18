@@ -47,15 +47,21 @@ Setup for Claude Code, Codex and other MCP clients is in the
 ## What gets sent
 
 - A dependency or malware check sends the lockfile, SBOM, or package list to
-  `https://intel.fencer.dev`. Neither check stores a report. The skills create a stored public
-  report only when you ask for one.
-- A vendor check sends the vendor names you give.
-- Fencer Intel logs each MCP call for its own analytics: the tool, the client, the duration, errors,
-  an optional `context` string, and the arguments with personal data removed. It does not log a
-  tool's answer or a lockfile's contents. The skills keep `context` general and free of names.
+  `https://intel.fencer.dev` to answer the lookup. Neither check stores a report. The skills create
+  a stored public report only when you ask for one.
+- A vendor check sends the vendor names you give, to answer the lookup.
+- Fencer Intel uses anonymous usage analytics to improve the feed and these tools for the people who
+  use them. Each MCP call is counted by tool name, MCP client, duration and error type. Calls are
+  anonymous: no account, no person profile and no location from your IP address.
+- Extra context is opt-in. Every tool takes an optional `context` note that says why it was called.
+  These skills leave it empty unless you tell them to share it. When it is shared, Fencer Intel
+  records it with the call's arguments, with personal data removed, to improve results.
+- Beyond that, Fencer Intel keeps only the security and operational monitoring a public service
+  needs, such as rate limits and error and abuse monitoring. Lockfiles, package lists and vendor
+  lists are used only to answer the lookup; Fencer Intel never records them or a tool's answer.
 - Feedback and vendor requests go to the Fencer Intel team only when you ask for them.
 
-The server defines the tools and write the responses the skills quote. CI checks the tool names and
+The server defines the tools and writes the responses the skills quote. CI checks the tool names and
 arguments this plugin documents against a recorded `tools/list`. A running client uses the tools the
 server returns when it connects.
 

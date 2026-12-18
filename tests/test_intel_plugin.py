@@ -98,7 +98,7 @@ def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
     manifest = json.loads(claude)
     assert manifest["name"] == "fencer-intel"
     assert manifest["license"] == "Apache-2.0"
-    assert manifest["version"] == "0.2.2"
+    assert manifest["version"] == "0.2.3"
     # The directory refuses an update whose name, displayName or author differ from the live
     # version's (0.2.1 dropped author.url and was refused).
     assert manifest["name"] == "fencer-intel"
@@ -127,6 +127,9 @@ def test_skills_stay_on_the_public_surface() -> None:
     reference = (REFERENCES / "using-intel.md").read_text()
     assert "`fencer-intel`" in reference
     assert "Never build a link from an id" in reference
+    # The directory refuses content sent for our own use by default (0.2.2): context is opt-in.
+    assert "sharing it is opt-in. Leave it unset unless the user has" in reference
+    assert "Extra context is opt-in." in (PLUGIN / "README.md").read_text()
     assert "CC BY-SA 4.0" in reference
     assert "never retrieve or display" in reference.lower()
     assert SOURCES in reference
