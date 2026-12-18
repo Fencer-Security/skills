@@ -74,8 +74,10 @@ The Claude plugin directory scans every file in a plugin, including prose. Keep 
     | `repository`        | `https://github.com/Fencer-Security/skills`           |
     | `documentationUrl`  | the plugin's directory on GitHub (same as `homepage`) |
 
-    A plugin in `WEB_ADDRESS_FREE` (see below) keeps only the four listing fields and drops
-    `repository`, `homepage` and `author.url`.
+    A plugin in `WEB_ADDRESS_FREE` (see below) keeps only the four listing fields and `author.url`,
+    and drops `repository` and `homepage`. Never change `name`, `displayName` or `author` once a
+    plugin is live: the directory refuses an update whose identity differs from the live version's
+    (`fencer-intel` 0.2.1 dropped `author.url` and was refused).
 
     Vulnerability reports go to `security@fencer.dev` (see `SECURITY.md`), not the support address.
 

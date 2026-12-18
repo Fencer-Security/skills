@@ -1,13 +1,14 @@
 {
   "name": "fencer-intel",
   "description": "Vulnerabilities, malicious packages, vendor breaches and outages from the public Fencer Intel feed over MCP.",
-  "version": "0.2.1",
+  "version": "0.2.2",
   "privacyPolicyUrl": "https://www.fencer.dev/privacy-policy",
   "termsOfServiceUrl": "https://www.fencer.dev/terms-of-use",
   "supportUrl": "mailto:support@fencer.dev",
   "documentationUrl": "https://github.com/Fencer-Security/skills/tree/main/plugins/intel",
   "author": {
-    "name": "Fencer"
+    "name": "Fencer",
+    "url": "https://fencer.dev"
   },
   "license": "Apache-2.0",
   "keywords": [
