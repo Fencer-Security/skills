@@ -97,7 +97,7 @@ Then, when those arrays are non-empty:
 - **Not checked** — the package, version, and `reason`. Reason `malware` means a malware advisory
   names it with a range Intel can't compare: say it may be malicious. Do not turn the others into
   findings.
-- **Out of support** — the `eol` rows, with the endoflife.date link returned. Separate from vulns.
+- **Out of support** — the `eol` rows, with the `url` each row returns (the endoflife-date project's page). Separate from vulns.
 - **Other ids** — ids that are not Intel entries. List the ids returned and do not describe them
   further.
 

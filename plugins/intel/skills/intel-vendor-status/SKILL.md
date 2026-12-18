@@ -42,7 +42,7 @@ word.
 
 For each open incident:
 
-- **[title](page)** — `kind`, `status`, `impact`, started `startedAt`, last update `updatedAt`
+- **title**, as a markdown link to its `page` — `kind`, `status`, `impact`, started `startedAt`, last update `updatedAt`
 - Affected components and regions from `affects`
 - The newest update, quoted briefly as the vendor's words, with a link to the vendor `url`
 - **Likely upstream cause**: each `causedBy` entry with its provider, name, link and `confidence`,

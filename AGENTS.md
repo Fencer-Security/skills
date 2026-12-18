@@ -124,10 +124,12 @@ The Claude plugin directory scans every file in a plugin, including prose. Keep 
   holds a web address, link or download to manual review ("Text changed in a plugin with commands").
   It refused `fencer-intel` 0.2.0 that way. A plugin in `WEB_ADDRESS_FREE` in
   `scripts/validate_manifests.py` keeps web addresses only in `README.md`, `.mcp.json` and the
-  plugin.json listing fields. Its skills cite the link fields their MCP tools return (`url`, `page`,
-  `feed`) and name sites in words. When the MCP server is not connected, a skill stops and says so;
-  it does not fetch the site instead. Add each plugin to the set when its next update clears its
-  addresses.
+  listing fields and `author.url` of `.claude-plugin/plugin.json`; the Codex manifest leaves those
+  fields out. Markdown link syntax, domain-like names (`endoflife.date`), and the words "web
+  address" and "fetch" count too: write "as a markdown link to its `url`" instead of a template. Its
+  skills cite the link fields their MCP tools return (`url`, `page`, `feed`) and name sites in
+  words. When the MCP server is not connected, a skill stops and says so; it does not fetch the site
+  instead. Add each plugin to the set when its next update clears its addresses.
 
 ### No scripts in directory-bound plugins
 
