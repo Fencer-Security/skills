@@ -167,9 +167,10 @@ WEB_ADDRESS = re.compile(
     re.I,
 )
 # README.md is for people and .mcp.json is configuration; the directory flagged neither. The listing
-# fields in plugin.json are read only by the directory.
+# fields in plugin.json are read only by the directory, and author.url (the only nested "url",
+# indented four spaces) must stay as the live version has it.
 WEB_ADDRESS_FILES_EXEMPT = {"README.md", ".mcp.json"}
-LISTING_FIELDS = re.compile(r'^\s*"(?:privacyPolicyUrl|termsOfServiceUrl|supportUrl|documentationUrl)":')
+LISTING_FIELDS = re.compile(r'^\s*"(?:privacyPolicyUrl|termsOfServiceUrl|supportUrl|documentationUrl)":|^\s{4}"url":')
 
 
 def find_web_addresses(root: Path) -> list[str]:

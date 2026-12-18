@@ -98,7 +98,12 @@ def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
     manifest = json.loads(claude)
     assert manifest["name"] == "fencer-intel"
     assert manifest["license"] == "Apache-2.0"
-    assert manifest["version"] == "0.2.1"
+    assert manifest["version"] == "0.2.2"
+    # The directory refuses an update whose name, displayName or author differ from the live
+    # version's (0.2.1 dropped author.url and was refused).
+    assert manifest["name"] == "fencer-intel"
+    assert "displayName" not in manifest
+    assert manifest["author"] == {"name": "Fencer", "url": "https://fencer.dev"}
     # Claude Code loads .mcp.json from the plugin root; naming it in the manifest trips the
     # directory's settings-file check.
     assert "mcpServers" not in manifest

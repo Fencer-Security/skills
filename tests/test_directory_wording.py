@@ -53,7 +53,8 @@ def test_flags_web_addresses_in_web_address_free_plugins(tmp_path: Path) -> None
         tmp_path,
         "plugins/intel/.claude-plugin/plugin.json",
         '{\n  "privacyPolicyUrl": "https://www.fencer.dev/privacy-policy",\n'
-        '  "homepage": "https://github.com/Fencer-Security/skills"\n}\n',
+        '  "homepage": "https://github.com/Fencer-Security/skills",\n'
+        '  "author": {\n    "name": "Fencer",\n    "url": "https://fencer.dev"\n  }\n}\n',
     )
     _write(tmp_path, "plugins/intel/README.md", "See https://intel.fencer.dev.\n")
     _write(tmp_path, "plugins/intel/.mcp.json", '{"url": "https://intel.fencer.dev/mcp"}\n')
