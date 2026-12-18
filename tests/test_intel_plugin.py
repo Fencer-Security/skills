@@ -1,6 +1,6 @@
 """The intel plugin stays on the public Fencer Intel MCP server.
 
-No live network. The tool list in tests/fixtures is a recording of tools/list.
+No live network. The tool list in tests/fixtures is a recording of the server's tools/list.
 """
 
 from __future__ import annotations
@@ -12,6 +12,56 @@ import yaml
 
 ROOT = Path(__file__).resolve().parents[1]
 PLUGIN = ROOT / "plugins" / "intel"
+REFERENCES = PLUGIN / "shared" / "references"
+
+SERVERS = {"fencer-intel": {"type": "http", "url": "https://intel.fencer.dev/mcp"}}
+
+# Which shared reference documents each tool the server records.
+INCIDENT_TOOLS = {
+    "search_incidents",
+    "get_incident",
+    "list_incidents",
+    "get_provider_status",
+    "check_vendors",
+    "check_packages",
+    "report_incident_feedback",
+    "request_vendor",
+}
+
+# Skill -> the shared references it must read.
+SKILLS = {
+    "intel-brief": ["using-intel.md", "using-incidents.md"],
+    "intel-check-deps": ["using-intel.md"],
+    "intel-check-malware": ["using-intel.md", "using-incidents.md"],
+    "intel-triage": ["using-intel.md"],
+    "intel-vendor-breaches": ["using-incidents.md"],
+    "intel-vendor-status": ["using-incidents.md"],
+}
+
+# Recorded arguments the references leave to the tool schema. `installedAt` contains a word the
+# Claude plugin directory refuses; the skills describe it as "the times the packages were added".
+# `context` on the incident tools is documented once, as a rule for all of them.
+UNDOCUMENTED_ARGUMENTS = {("check_packages", "installedAt")} | {(tool, "context") for tool in INCIDENT_TOOLS}
+
+# The site's Sources footer (https://intel.fencer.dev, 2026-12-18). Skills copy it unchanged.
+SOURCES = (
+    "Data from the CVE Program, the GitHub Advisory Database (CC BY 4.0), OSV, NIST NVD, CISA, "
+    "ENISA, FIRST, OffSec, Rapid7, the Haskell, R Consortium, OCaml and Julia security advisory "
+    "databases, Bitnami, Anchore, Debian, Red Hat (CC BY 4.0), SUSE, openSUSE, AlmaLinux, Rocky "
+    "Linux, Canonical (Ubuntu), Alpine Linux, Microsoft (Azure Linux, MIT), Docker (Docker Hardened "
+    "Images, Apache-2.0), the Arch Linux security team, CISA's ICS and IT advisories and Red Hat VEX "
+    "(CC BY 4.0) under their respective terms; Ubuntu and Alpine fixes are CC BY-SA 4.0. This "
+    "product uses data from the NVD API but is not endorsed or certified by the NVD. ATT&CK "
+    "technique mappings by the MITRE Center for Threat-Informed Defense (Apache-2.0); © 2026 The "
+    "MITRE Corporation, reproduced and distributed with the permission of The MITRE Corporation; "
+    "ATT&CK® is a registered trademark of The MITRE Corporation. Ransomware groups from the "
+    "Ransomware Vulnerability Matrix by BushidoUK, CC BY 4.0, reformatted per CVE. Maintainers' "
+    "repository security advisories from GitHub: facts and a link only, the advisories stay with "
+    "their authors on GitHub. Zero-day listings from Google Project Zero's 0day In-the-Wild "
+    "tracker. End-of-life data from endoflife.date (MIT). WordPress plugin, theme and core data from "
+    "Wordfence Intelligence, copyright Defiant Inc., under Defiant's licence, shown with each "
+    "record's link and notice."
+)
 
 # Paths and credentials the public plugin must not wire up.
 FORBIDDEN = (
@@ -38,9 +88,7 @@ def _plugin_texts() -> list[tuple[Path, str]]:
 
 def test_mcp_config_is_public_and_unauthenticated() -> None:
     data = json.loads((PLUGIN / ".mcp.json").read_text())
-    servers = data["mcpServers"]
-    assert list(servers) == ["fencer-intel"]
-    assert servers["fencer-intel"] == {"type": "http", "url": "https://intel.fencer.dev/mcp"}
+    assert data == {"mcpServers": SERVERS}
 
 
 def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
@@ -50,9 +98,9 @@ def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
     manifest = json.loads(claude)
     assert manifest["name"] == "fencer-intel"
     assert manifest["license"] == "Apache-2.0"
-    assert manifest["version"] == "0.1.2"
-    # Claude Code and Codex load .mcp.json from the plugin root; naming it in the manifest trips the
-    # Claude plugin directory's settings-file check.
+    assert manifest["version"] == "0.2.0"
+    # Claude Code loads .mcp.json from the plugin root; naming it in the manifest trips the
+    # directory's settings-file check.
     assert "mcpServers" not in manifest
 
 
@@ -60,27 +108,31 @@ def test_marketplace_and_readme_list_the_plugin() -> None:
     market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
     entry = next(plugin for plugin in market["plugins"] if plugin["name"] == "fencer-intel")
     assert entry["source"] == "./plugins/intel"
-    assert "plugins/intel/" in (ROOT / "README.md").read_text()
+    readme = (ROOT / "README.md").read_text()
+    assert "plugins/intel/" in readme
+    for server in SERVERS.values():
+        assert server["url"] in readme
 
 
 def test_skills_stay_on_the_public_surface() -> None:
-    texts = _plugin_texts()
-    blob = "\n".join(text for _, text in texts)
+    blob = "\n".join(text for _, text in _plugin_texts())
     for token in FORBIDDEN:
         assert token not in blob, token
 
-    reference = (PLUGIN / "shared" / "references" / "using-intel.md").read_text()
+    reference = (REFERENCES / "using-intel.md").read_text()
     assert "https://intel.fencer.dev/mcp" in reference
     assert "CC BY-SA 4.0" in reference
-    assert "not endorsed or certified by the NVD" in reference
-    assert "never retrieve or display" in reference.lower() or "Never retrieve or display" in reference
+    assert "never retrieve or display" in reference.lower()
+    assert SOURCES in reference
+
+    incidents = (REFERENCES / "using-incidents.md").read_text()
+    assert "https://intel.fencer.dev/mcp" in incidents
+    assert "outages/mcp" not in incidents
+    assert "Have I Been Pwned (CC BY 4.0)" in incidents
+    assert "OpenSSF Malicious Packages (Apache-2.0)" in incidents
 
     skills = sorted((PLUGIN / "skills").glob("*/SKILL.md"))
-    assert [path.parent.name for path in skills] == [
-        "intel-brief",
-        "intel-check-deps",
-        "intel-triage",
-    ]
+    assert [path.parent.name for path in skills] == sorted(SKILLS)
     for skill in skills:
         text = skill.read_text()
         assert text.startswith("---\n")
@@ -88,20 +140,25 @@ def test_skills_stay_on_the_public_surface() -> None:
         frontmatter = yaml.safe_load(text[4:end])
         assert frontmatter["name"] == skill.parent.name
         assert 1 <= len(frontmatter["description"]) <= 1024
-        assert "intel.fencer.dev" in text
-        assert "../../shared/references/using-intel.md" in text
-        assert "Sources" in text
         assert frontmatter["allowed-tools"] == "Read"
+        assert "intel.fencer.dev" in text
+        assert "Sources" in text
+        for ref in SKILLS[skill.parent.name]:
+            assert f"../../shared/references/{ref}" in text, (skill.parent.name, ref)
 
 
 def test_recorded_tool_contract_is_documented() -> None:
     recorded = json.loads((ROOT / "tests" / "fixtures" / "fencer-intel-tools.json").read_text())
-    reference = (PLUGIN / "shared" / "references" / "using-intel.md").read_text()
-    assert recorded["url"] == "https://intel.fencer.dev/mcp"
-    assert recorded["source"].startswith("POST https://intel.fencer.dev/mcp")
-    names = [tool["name"] for tool in recorded["tools"]]
-    assert names == ["search", "get_vulnerability", "list_feed", "check_stack"]
+    assert recorded["url"] == SERVERS["fencer-intel"]["url"]
+    assert recorded["source"] == f"POST {recorded['url']} tools/list"
+    names = {tool["name"] for tool in recorded["tools"]}
+    assert INCIDENT_TOOLS <= names
     for tool in recorded["tools"]:
-        assert tool["name"] in reference
+        reference = "using-incidents.md" if tool["name"] in INCIDENT_TOOLS else "using-intel.md"
+        text = (REFERENCES / reference).read_text()
+        assert recorded["recorded"] in text
+        assert f"`{tool['name']}`" in text, (reference, tool["name"])
         for argument in tool["arguments"]:
-            assert f"`{argument}`" in reference, argument
+            if (tool["name"], argument) in UNDOCUMENTED_ARGUMENTS:
+                continue
+            assert f"`{argument}`" in text, (reference, tool["name"], argument)
