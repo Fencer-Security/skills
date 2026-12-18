@@ -1,20 +1,17 @@
 # Bot live tests
 
-Read after `$SHARED_DIR/references/live-tests-baseline.md`.
+Read after `../../shared/references/live-tests-baseline.md` (relative to this skill's directory).
 
-Live target: bot endpoint URL (the platform's webhook/events URL). Apply the production guard. For
-bots, "production" often means "the workspace where real users are" — be extra cautious about
-intrusive probes; prefer a test workspace.
+Live target (`<target-url>` below): bot endpoint URL (the platform's webhook/events URL). Apply the
+production guard. For bots, "production" often means "the workspace where real users are" — be extra
+cautious about intrusive probes; prefer a test workspace.
 
 ## Safe probes (run by default)
 
 ### S1 — No signature header
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -d '{"type":"event_callback"}'
-```
+Send `POST <target-url>` with `Content-Type: application/json`, no signature headers, and the body
+`{"type":"event_callback"}`. Record the status code and keep the response body.
 
 **Expected:** 401 or 403, no body echoed. **Failure verdict (Critical):** 200 OK, or any 2xx with
 the event acted on.
@@ -23,27 +20,14 @@ the event acted on.
 
 Send a malformed signature header (whatever the platform uses):
 
-```bash
-# Slack
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -H "X-Slack-Signature: v0=00" \
-  -H "X-Slack-Request-Timestamp: $(date +%s)" \
-  -d '{"type":"event_callback"}'
+Each is a `POST <target-url>` with `Content-Type: application/json`; record the status code and keep
+the response body.
 
-# GitHub
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -H "X-Hub-Signature-256: sha256=00" \
-  -d '{}'
-
-# Discord
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -H "X-Signature-Ed25519: 00" \
-  -H "X-Signature-Timestamp: $(date +%s)" \
-  -d '{}'
-```
+| Platform | Signature headers                                                                       | Body                        |
+| -------- | --------------------------------------------------------------------------------------- | --------------------------- |
+| Slack    | `X-Slack-Signature: v0=00`, `X-Slack-Request-Timestamp: <current Unix time in seconds>` | `{"type":"event_callback"}` |
+| GitHub   | `X-Hub-Signature-256: sha256=00`                                                        | `{}`                        |
+| Discord  | `X-Signature-Ed25519: 00`, `X-Signature-Timestamp: <current Unix time in seconds>`      | `{}`                        |
 
 **Expected:** 401 / 403. **Failure verdict (Critical):** 200.
 
@@ -72,13 +56,9 @@ If no signing secret available, skip and record inconclusive.
 
 ### S5 — Malformed body
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -H "<platform-signature-header>: <obviously-invalid>" \
-  -d '{'
-head -c 500 /tmp/resp
-```
+Send `POST <target-url>` with `Content-Type: application/json`,
+`<platform-signature-header>: <obviously-invalid>`, and the truncated body `{`. Record the status
+code and read the first 500 bytes of the response body.
 
 **Expected:** 400 / 401, clean error. **Failure verdict (High):** 500 with stack trace exposing
 framework / file paths.

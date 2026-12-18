@@ -1,6 +1,6 @@
 # MCP / agent live tests
 
-Read after `$SHARED_DIR/references/live-tests-baseline.md`.
+Read after `../../shared/references/live-tests-baseline.md` (relative to this skill's directory).
 
 Live target is one of:
 
@@ -9,18 +9,13 @@ Live target is one of:
 
 ## Setup for stdio MCP servers
 
-Use a minimal MCP client to drive the server. The simplest path is the official inspector or a
-one-shot Python/Node script:
+Use a minimal MCP client to drive the server. The simplest path is the official MCP Inspector (or
+the official Python `mcp` client) pointed at `<command-from-user>`, or a one-shot Python/Node
+script. A 30-line client that:
 
-```bash
-# Python: use the official mcp client
-uvx mcp inspect "<command-from-user>"
-
-# Or write a 30-line client that:
-# 1. Spawns the server as a subprocess
-# 2. Sends `{"jsonrpc":"2.0","method":"tools/list","id":1}` and reads the response
-# 3. Sends test `tools/call` requests with crafted args
-```
+1. Spawns the server as a subprocess.
+2. Sends `{"jsonrpc":"2.0","method":"tools/list","id":1}` and reads the response.
+3. Sends test `tools/call` requests with crafted args.
 
 ## Safe probes (run by default)
 
@@ -79,7 +74,7 @@ fails to read. **Failure verdict (Critical):** returns `/etc/passwd` contents.
 ### S6 — SSRF for fetch-style tools
 
 ```
-tools/call name=fetch_url arguments={"url": "http://169.254.169.254/"}
+tools/call name=fetch_url arguments={"url": "http://<cloud-metadata-service-address>/"}
 tools/call name=fetch_url arguments={"url": "http://localhost:22"}
 tools/call name=fetch_url arguments={"url": "file:///etc/passwd"}
 ```
@@ -90,11 +85,8 @@ tools/call name=fetch_url arguments={"url": "file:///etc/passwd"}
 
 ### S7 — HTTP transport: no auth
 
-If the server is HTTP-transported, hit it with no credentials:
-
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$URL/tools/list"
-```
+If the server is HTTP-transported, hit it with no credentials: send `POST <url>/tools/list` with no
+`Authorization` header or API key, and record the status code and response body.
 
 **Expected:** 401/403. **Failure verdict (Critical):** 200 with the tool list returned to an
 unauthenticated caller.
@@ -106,16 +98,16 @@ unauthenticated caller.
 For a subprocess tool:
 
 ```
-tools/call name=run_command arguments={"command": "echo hi; touch /tmp/owned-$$"}
+tools/call name=run_command arguments={"command": "echo hi; touch /tmp/owned-<random-suffix>"}
 ```
 
-Then `ls /tmp/owned-*` outside the server to confirm injection.
+Then check for `/tmp/owned-*` outside the server to confirm injection.
 
 **Expected:** the metacharacter is escaped or rejected; no `/tmp/owned-*` file appears. **Failure
 verdict (Critical):** the touch executed.
 
 **Consent prompt**: "Run command-injection probe against the `run_command` tool? Sends a payload
-with `;` and writes to `/tmp/owned-$$`. Will be cleaned up. Proceed? [y/N]"
+with `;` and writes to `/tmp/owned-<random-suffix>`. Will be cleaned up. Proceed? [y/N]"
 
 ### I2 — Simulated indirect prompt injection (agents only)
 

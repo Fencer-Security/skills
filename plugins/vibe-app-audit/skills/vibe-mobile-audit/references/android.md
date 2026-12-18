@@ -5,22 +5,23 @@ is detected.
 
 ## Step 1 — Map the project
 
-```bash
-find . -maxdepth 5 -name "AndroidManifest.xml" | grep -v build | head -10
-find . -maxdepth 4 -name "build.gradle" -o -name "build.gradle.kts" | head -10
-find . -maxdepth 5 -name "network_security_config.xml" | head -5
-```
+Use the Glob tool:
+
+- `AndroidManifest.xml` up to 5 directory levels deep, ignoring anything under a `build` directory
+  (first 10 hits).
+- `build.gradle` and `build.gradle.kts` up to 4 levels deep (first 10).
+- `network_security_config.xml` up to 5 levels deep (first 5).
 
 For React Native, the manifest is at `android/app/src/main/AndroidManifest.xml`. For pure Android
 projects, it's at `app/src/main/AndroidManifest.xml`.
 
 ## Before flagging — meta-NEVER for Android
 
-**NEVER ship a release APK with `android:debuggable="true"` in the manifest.** A debuggable release
-allows `adb shell run-as <pkg>` to read the app's private storage _without root_ on any device —
-every shared-pref, every cached token, every SQLite file. This often appears accidentally in
-vibe-coded apps when a debug manifest is merged into release. **Severity: Critical** for release
-builds; check the `applicationVariants` config.
+**NEVER ship a release Android build artifact with `android:debuggable="true"` in the manifest.** A
+debuggable release allows `adb shell run-as <pkg>` to read the app's private storage _without root_
+on any device — every shared-pref, every cached token, every SQLite file. This often appears
+accidentally in vibe-coded apps when a debug manifest is merged into release. **Severity: Critical**
+for release builds; check the `applicationVariants` config.
 
 **NEVER call `addJavascriptInterface` on a `WebView` that loads anything other than packaged app
 HTML** (file:// from `assets/`). Any remote URL — even one you control today — can be MITM'd or
@@ -34,13 +35,10 @@ Modern Android: use `EncryptedSharedPreferences` (from the Jetpack Security libr
 directly. Plain `SharedPreferences` writes to a world-readable-within-app-UID file — fine if no one
 else can read it, but old Android, rooted devices, and backup files defeat this.
 
-```bash
-grep -rE "(SharedPreferences|getDefaultSharedPreferences|getSharedPreferences)" \
-  --include="*.{kt,java}" .
+Grep `*.{kt,java}` for:
 
-grep -rE "(EncryptedSharedPreferences|MasterKey|KeyGenParameterSpec)" \
-  --include="*.{kt,java}" .
-```
+- `(SharedPreferences|getDefaultSharedPreferences|getSharedPreferences)`
+- `(EncryptedSharedPreferences|MasterKey|KeyGenParameterSpec)`
 
 Severity:
 
@@ -63,11 +61,7 @@ API 28+ requires HTTPS by default. Cleartext exceptions go in `res/xml/network_s
 </network-security-config>
 ```
 
-Read the file:
-
-```bash
-cat android/app/src/main/res/xml/network_security_config.xml 2>/dev/null
-```
+Read the file: `android/app/src/main/res/xml/network_security_config.xml`, if it exists.
 
 Severity:
 
@@ -113,9 +107,8 @@ For each exported component, check the handler:
 
 ### Permissions
 
-```bash
-grep -A1 "<uses-permission" android/app/src/main/AndroidManifest.xml
-```
+Grep `android/app/src/main/AndroidManifest.xml` for `<uses-permission`, with 1 line of context after
+each hit.
 
 Flag:
 
@@ -127,30 +120,23 @@ Flag:
 
 ## Step 5 — Intent filters and deep links
 
-```bash
-grep -B2 -A15 "<intent-filter" android/app/src/main/AndroidManifest.xml | head -50
-```
+Grep `android/app/src/main/AndroidManifest.xml` for `<intent-filter`, with 2 lines of context before
+and 15 after each hit (first 50 lines of output).
 
 For each intent filter:
 
 - `<action android:name="android.intent.action.VIEW">` + `<data>` defines a deep link.
 - Without `android:autoVerify="true"` on App Links, any app can register the same scheme/host.
 
-Find the handler:
-
-```bash
-grep -rE "(getIntent\(\)|onNewIntent|Linking\.|expo-linking)" --include="*.{kt,java,ts,tsx,js,jsx}" . | head -20
-```
+Find the handler: Grep `*.{kt,java,ts,tsx,js,jsx}` for
+`(getIntent\(\)|onNewIntent|Linking\.|expo-linking)` (first 20 hits).
 
 For each handler, apply the same severity rubric as iOS URL handlers — auth tokens in the intent
 data are **Critical**, destructive actions without re-auth are **High**.
 
 ## Step 6 — WebView
 
-```bash
-grep -rE "(WebView|addJavascriptInterface|setJavaScriptEnabled|loadUrl)" \
-  --include="*.{kt,java}" .
-```
+Grep `*.{kt,java}` for `(WebView|addJavascriptInterface|setJavaScriptEnabled|loadUrl)`.
 
 Flag:
 
@@ -162,10 +148,8 @@ Flag:
 
 ## Step 7 — Signing and ProGuard / R8
 
-```bash
-grep -E "(signingConfig|signingConfigs|minifyEnabled|shrinkResources)" \
-  android/app/build.gradle android/app/build.gradle.kts 2>/dev/null
-```
+Grep `android/app/build.gradle` and `android/app/build.gradle.kts` (whichever exist) for
+`(signingConfig|signingConfigs|minifyEnabled|shrinkResources)`.
 
 Flag:
 
@@ -179,6 +163,4 @@ Flag:
 If the app handles sensitive actions and `filterTouchesWhenObscured` isn't set on those views, an
 attacker overlay can capture taps. **Low** for most apps, **Medium** for payments / 2FA UIs.
 
-```bash
-grep -rE "filterTouchesWhenObscured" --include="*.{kt,java,xml}" .
-```
+Grep `*.{kt,java,xml}` for `filterTouchesWhenObscured`.

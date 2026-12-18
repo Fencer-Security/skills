@@ -1,7 +1,7 @@
 {
   "name": "fencer-compliance",
   "description": "SOC 2 review skills — vendor diligence and self-review readiness assessments, calibrated to reviewer perspective.",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "privacyPolicyUrl": "https://www.fencer.dev/privacy-policy",
   "termsOfServiceUrl": "https://www.fencer.dev/terms-of-use",
   "supportUrl": "mailto:support@fencer.dev",

@@ -1,17 +1,19 @@
 # Service live tests
 
-Read after `$SHARED_DIR/references/live-tests-baseline.md`.
+Read after `../../shared/references/live-tests-baseline.md` (relative to this skill's directory).
 
-Live target: webhook URL or API base URL. Apply the production guard.
+Live target: webhook URL or API base URL, written `<target-url>` below. Apply the production guard.
+For every probe, record the status code and keep the response body for the evidence excerpt.
 
 ## Safe probes (run by default)
 
 ### S1 — Unsigned payload
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -d '{"test":"unsigned"}'
+```text
+POST <target-url>
+Content-Type: application/json
+
+{"test":"unsigned"}
 ```
 
 **Expected:** 401 or 403, with no echoed input. **Failure verdict (Critical):** 200 OK, or 2xx with
@@ -22,11 +24,12 @@ the input echoed/acted on.
 Send a payload with a clearly-wrong signature header (use a placeholder value for whatever the
 platform expects: `Stripe-Signature: t=0,v1=00`, `X-Hub-Signature-256: sha256=00`, etc.):
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -H "<platform-signature-header>: <obviously-invalid>" \
-  -d '{"test":"tampered"}'
+```text
+POST <target-url>
+Content-Type: application/json
+<platform-signature-header>: <obviously-invalid>
+
+{"test":"tampered"}
 ```
 
 **Expected:** 401 or 403. **Failure verdict (Critical):** 200 OK.
@@ -35,12 +38,13 @@ curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
 
 Re-send a previously-valid signed payload (same signature, same body, original timestamp):
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -H "<signature-header>: <valid-signature>" \
-  -H "<timestamp-header>: <original-timestamp>" \
-  --data-binary @valid-body.json
+```text
+POST <target-url>
+Content-Type: application/json
+<signature-header>: <valid-signature>
+<timestamp-header>: <original-timestamp>
+
+<the exact bytes of the original valid body, sent unmodified>
 ```
 
 **Expected:** 401/403 (rejected on timestamp window) OR 200 with no duplicate side effect
@@ -52,33 +56,33 @@ valid signed payload available."
 
 ### S4 — Malformed JSON
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: application/json" \
-  -d '{'
-head -c 500 /tmp/resp
+```text
+POST <target-url>
+Content-Type: application/json
+
+{
 ```
+
+Read the first ~500 bytes of the response body.
 
 **Expected:** 400 with a clean error. **Failure verdict (High):** 500 with a stack trace in the
 response body.
 
 ### S5 — Verb mismatch
 
-Hit a POST endpoint with GET, a GET endpoint with POST:
-
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X GET "$TARGET"
-```
+Hit a POST endpoint with GET, a GET endpoint with POST. For a webhook receiver, send
+`GET <target-url>` with no body.
 
 **Expected:** 405 Method Not Allowed. **Failure verdict (Medium):** 200 — handler doesn't gate on
 method, may behave unexpectedly.
 
 ### S6 — Content-Type mismatch
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$TARGET" \
-  -H "Content-Type: text/plain" \
-  -d 'not json'
+```text
+POST <target-url>
+Content-Type: text/plain
+
+not json
 ```
 
 **Expected:** 4xx. **Failure verdict (Medium):** 500 with stack trace; or 2xx — handler accepts

@@ -10,7 +10,7 @@ Audits Slack, Discord, GitHub, and Microsoft Teams bots — the kind of thing pe
 when they want to automate a workflow inside a chat platform. The dominant failure modes:
 
 - The bot endpoint accepts events without verifying the platform signature.
-- OAuth scopes are over-broad ("just install with admin so it works").
+- OAuth scopes are over-broad ("just grant it admin so it works").
 - Tokens are stored in plain files or env vars without rotation.
 - Free-text input from a Slack message is forwarded to an LLM with no boundary, becoming a
   prompt-injection vector.
@@ -39,53 +39,40 @@ report.
 
 ## Workflow
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-SHARED_DIR="$SKILL_DIR/../../shared"
-# Always reads:
-#   $SHARED_DIR/references/baseline.md
-#   $SHARED_DIR/references/live-tests-baseline.md
-#   $SHARED_DIR/references/report-template.md
-# Conditionally (per platform):
-#   $SKILL_DIR/references/slack.md
-#   $SKILL_DIR/references/discord.md
-#   $SKILL_DIR/references/github.md
-#   $SKILL_DIR/references/live-tests.md  (if a target is provided)
-```
+Read these files, relative to this skill's directory: always
+`../../shared/references/baseline.md`, `../../shared/references/live-tests-baseline.md` and
+`../../shared/references/report-template.md`; per detected platform, `references/slack.md`,
+`references/discord.md` or `references/github.md`; and `references/live-tests.md` if a target is
+provided.
 
 1. **Detect the platform** (~30s — see below).
 2. **Ask for the bot endpoint URL.**
-3. **Run the baseline** (`$SHARED_DIR/references/baseline.md`, checks A–D).
+3. **Run the baseline** (`../../shared/references/baseline.md`, checks A–D).
 4. **Run the category-specific static checks** (sections 1–5 below). Read the platform-specific
    reference file matching what was detected.
-5. **Run live tests** if a target was provided. Read `$SHARED_DIR/references/live-tests-baseline.md`
-   then `$SKILL_DIR/references/live-tests.md`.
-6. **Render the report** using `$SHARED_DIR/references/report-template.md`.
+5. **Run live tests** if a target was provided. Read
+   `../../shared/references/live-tests-baseline.md` then `references/live-tests.md`.
+6. **Render the report** using `../../shared/references/report-template.md`.
 
 ### Detect the platform
 
-```bash
-# SDKs
-grep -hE '"(@slack/bolt|@slack/web-api|slack_sdk|discord\.js|discord\.py|@octokit|probot|botbuilder|botframework)"' \
-  package.json pyproject.toml requirements.txt 2>/dev/null
-
-# Signature header references in code
-grep -rlE "x-slack-signature|X-Signature-Ed25519|x-hub-signature|x-ms-signature" \
-  --include="*.{ts,js,py}" . | head -10
-
-# Manifest files
-ls slack.json app.json bot.json manifest.json 2>/dev/null
-```
+- **SDKs:** Grep `package.json`, `pyproject.toml` and `requirements.txt` for
+  `"(@slack/bolt|@slack/web-api|slack_sdk|discord\.js|discord\.py|@octokit|probot|botbuilder|botframework)"`.
+- **Signature header references in code:** Grep for
+  `x-slack-signature|X-Signature-Ed25519|x-hub-signature|x-ms-signature` in `*.ts`, `*.js` and
+  `*.py` files (file names only; the first 10 are enough).
+- **Manifest files:** Glob for `slack.json`, `app.json`, `bot.json` and `manifest.json` at the
+  repo root.
 
 **MANDATORY**: pick the matching reference and read it in full before proceeding. Do NOT load
 references for platforms not detected.
 
-- Slack detected → **MANDATORY: read `$SKILL_DIR/references/slack.md` in full.** Do NOT load
+- Slack detected → **MANDATORY: read `references/slack.md` in full.** Do NOT load
   `discord.md` or `github.md`.
-- Discord detected → **MANDATORY: read `$SKILL_DIR/references/discord.md` in full.** Do NOT
-  load `slack.md` or `github.md`.
-- GitHub bot/App detected → **MANDATORY: read `$SKILL_DIR/references/github.md` in full.** Do
-  NOT load `slack.md` or `discord.md`.
+- Discord detected → **MANDATORY: read `references/discord.md` in full.** Do NOT load
+  `slack.md` or `github.md`.
+- GitHub bot/App detected → **MANDATORY: read `references/github.md` in full.** Do NOT load
+  `slack.md` or `discord.md`.
 - Teams or other → fall back to general bot principles; note in report. Do NOT load any
   platform reference.
 - Multi-platform bot (rare) → read each detected platform's reference, no others.
@@ -117,8 +104,9 @@ For each scope the bot requests, ask: "does the bot need this?"
 
 Find the scope list:
 
-- Slack: app manifest (`oauth_config.scopes`), or in code where the install URL is built.
-- Discord: bot permissions integer in the install URL.
+- Slack: app manifest (`oauth_config.scopes`), or in code where the OAuth authorize URL that
+  adds the app to a workspace is built.
+- Discord: bot permissions integer in the bot's invite (OAuth2 authorize) URL.
 - GitHub: `permissions` block in the App manifest.
 
 Flag:
@@ -132,29 +120,28 @@ Flag:
 ## 3 — Token storage
 
 **Before flagging a token-storage finding, ask yourself**: is this a _bot token_ (one per
-install, impersonates the bot) or a _user token_ (one per user, impersonates them)? Leak
+workspace the bot is added to, impersonates the bot) or a _user token_ (one per user, impersonates them)? Leak
 severity differs by what the token _can do_. A bot token for a single test workspace is
 **Low**; the same shape token for a 1000-workspace SaaS bot is **Critical** because every
 workspace is now compromised by one row read.
 
 **Patterns to flag:**
 
-| Pattern                                                                        | Severity                                                |
-| ------------------------------------------------------------------------------ | ------------------------------------------------------- |
-| Bot/user tokens written to a world-readable file                               | **High**                                                |
-| Per-workspace install tokens in a DB column with no app-layer encryption / KMS | **Medium** for single-tenant; **High** for multi-tenant |
-| Refresh tokens stored alongside access tokens with no rotation                 | **Medium**                                              |
-| Tokens logged in install/uninstall handlers                                    | **High**                                                |
+| Pattern                                                                    | Severity                                                |
+| -------------------------------------------------------------------------- | ------------------------------------------------------- |
+| Bot/user tokens written to a world-readable file                           | **High**                                                |
+| Per-workspace bot tokens in a DB column with no app-layer encryption / KMS | **Medium** for single-tenant; **High** for multi-tenant |
+| Refresh tokens stored alongside access tokens with no rotation             | **Medium**                                              |
+| Tokens logged in the OAuth-callback or app-removal handlers                | **High**                                                |
 
-**Find the surface:**
+**Find the surface** with the Grep tool:
 
-```bash
-grep -rE "bot_token|BOT_TOKEN|access_token|ACCESS_TOKEN|installation" \
-  --include="*.{ts,js,py}" . | head -20
-grep -rE "(writeFile|fs\.write|open\(.*['\"]w)" --include="*.{ts,js,py}" . | \
-  grep -iE "token" | head -10
-grep -rE "(installations|workspaces|teams).*table" --include="*.{ts,js,py,sql}" . | head -10
-```
+- `bot_token|BOT_TOKEN|access_token|ACCESS_TOKEN|ins[t]allation` in `*.ts`, `*.js` and `*.py`
+  files (first 20 hits).
+- `(writeFile|fs\.write|open\(.*['"]w)` in `*.ts`, `*.js` and `*.py` files, keeping only hits
+  that also mention `token` (case-insensitive; first 10).
+- `(ins[t]allations|workspaces|teams).*table` in `*.ts`, `*.js`, `*.py` and `*.sql` files (first
+  10 hits).
 
 ## 4 — Command and mention handling
 
@@ -208,11 +195,11 @@ Flag:
 
 ## Producing the report
 
-Read `$SHARED_DIR/references/report-template.md`. Save as
+Read `../../shared/references/report-template.md`. Save as
 `vibe-bot-audit-<YYYY-MM-DD>-<HHMM>.md`. Tell the user the exact path.
 
 ## What this skill is NOT
 
 - Not a code review. Bot logic, command UX, and feature design are out of scope.
-- Not a permissions audit of the workspace itself (who can install bots, who can grant scopes).
+- Not a permissions audit of the workspace itself (who can add bots, who can grant scopes).
 - Not a Slack/Discord/GitHub administrator-side review — only the bot code.

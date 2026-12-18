@@ -1,14 +1,14 @@
 # Mobile live tests
 
-Read after `$SHARED_DIR/references/live-tests-baseline.md`.
+Read after `../../shared/references/live-tests-baseline.md` (relative to this skill's directory).
 
 Mobile live targets are different from web — there isn't a single endpoint to probe. The two
 practical things to exercise:
 
 1. **The backend API the app talks to** — probes mirror `vibe-service-audit` against the API base
    URL.
-2. **The built artifact** — if the user provides an IPA / APK, extract it and inspect the bundle for
-   embedded secrets and config.
+2. **The built artifact** — if the user provides an IPA or Android app archive, extract it and
+   inspect the bundle for embedded secrets and config.
 
 Dynamic / on-device probes (running the app under Frida, simulator-based cert pinning bypass,
 runtime traffic interception) are out of scope — the user would need a device farm and platform
@@ -16,71 +16,52 @@ expertise. Record them as gaps if relevant.
 
 ## Setup
 
-```bash
-# Inputs from the user:
-BACKEND_URL=""   # e.g., https://api.example.com — for API probes
-ARTIFACT=""      # e.g., /path/to/app.ipa or app.apk — for bundle inspection
+Inputs from the user:
 
-TMPDIR=$(mktemp -d)
-trap 'rm -rf "$TMPDIR"' EXIT
-```
+- `<backend-url>` — e.g., `https://api.example.com` — for API probes.
+- `<artifact>` — e.g., `/path/to/app.ipa` or the path to an Android app archive — for bundle
+  inspection.
+
+Create a fresh, empty scratch directory (`<scratch-dir>`) for extracting the artifact, and delete it
+when the live tests finish, whether they succeed or not.
 
 ## Safe probes (run by default)
 
 ### S1 — Backend API: unauthenticated request
 
-If `$BACKEND_URL` is set:
-
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" "$BACKEND_URL/<endpoint>"
-```
+If `<backend-url>` is set: send `GET <backend-url>/<endpoint>` with no credentials and record the
+HTTP status code and body.
 
 For each known API endpoint (extract from the app's source: search for fetch / axios calls), send an
 anonymous request. **Expected:** 401 / 403. **Failure verdict (Critical):** 200 with user data.
 
 ### S2 — Backend API: malformed body
 
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" -X POST "$BACKEND_URL/<endpoint>" \
-  -H "Content-Type: application/json" \
-  -d '{'
-head -c 500 /tmp/resp
-```
+Send `POST <backend-url>/<endpoint>` with header `Content-Type: application/json` and the body `{`
+(a truncated JSON object). Record the status code and the first 500 bytes of the response body.
 
 **Expected:** 400, clean. **Failure verdict (High):** 500 with stack trace.
 
 ### S3 — Backend API: signature / token spoofing
 
-If the app uses a Bearer token, try an obviously-invalid one:
-
-```bash
-curl -s -o /tmp/resp -w "%{http_code}\n" "$BACKEND_URL/<authed-endpoint>" \
-  -H "Authorization: Bearer invalid-token-12345"
-```
+If the app uses a Bearer token, try an obviously-invalid one: send
+`GET <backend-url>/<authed-endpoint>` with header `Authorization: Bearer invalid-token-12345` and
+record the status code.
 
 **Expected:** 401. **Failure verdict (Critical):** 200 (token not actually checked).
 
-### S4 — IPA inspection (if `$ARTIFACT` is an `.ipa`)
+### S4 — IPA inspection (if `<artifact>` is an `.ipa`)
 
-```bash
-unzip -q "$ARTIFACT" -d "$TMPDIR/ipa"
-ls "$TMPDIR/ipa/Payload/"  # find <App>.app bundle
-
-APP_DIR=$(ls -d "$TMPDIR/ipa/Payload/"*.app | head -1)
-
-# Read Info.plist (binary plist; use plutil)
-plutil -convert xml1 -o - "$APP_DIR/Info.plist" | head -200
-
-# Look for embedded credentials in the executable + JS bundles
-strings "$APP_DIR/$(basename "$APP_DIR" .app)" | \
-  grep -iE "(sk_live_|sk_test_|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|xox[baprs]-)" | head -10
-
-# JS bundle for React Native / Expo apps
-find "$APP_DIR" -name "main.jsbundle" -o -name "*.hbc" -o -name "*.bundle" | head -5
-for bundle in $(find "$APP_DIR" -name "main.jsbundle"); do
-  strings "$bundle" | grep -iE "(secret|key|token|password)" | head -20
-done
-```
+1. Unzip `<artifact>` into `<scratch-dir>/ipa`. The app bundle is the `<App>.app` directory under
+   `<scratch-dir>/ipa/Payload/`; call it `<app-dir>` (take the first one if there are several).
+2. **`Info.plist`** — it's a binary plist; convert it to XML with `plutil` (convert to `xml1`,
+   writing to stdout) and read the first ~200 lines.
+3. **Embedded credentials in the executable** — the executable is the file inside `<app-dir>` named
+   like the bundle without `.app`. Run `strings` on it and search the output, case-insensitively,
+   for `(sk_live_|sk_test_|AKIA[0-9A-Z]{16}|ghp_[A-Za-z0-9]{36}|xox[baprs]-)` (first 10 hits).
+4. **JS bundle for React Native / Expo apps** — look in `<app-dir>` for files named `main.jsbundle`,
+   `*.hbc` or `*.bundle` (first 5). For each `main.jsbundle`, run `strings` on it and search the
+   output, case-insensitively, for `(secret|key|token|password)` (first 20 hits per bundle).
 
 **Expected:** no production secrets in the bundle. **Failure verdict (Critical):** real secret
 values found in the binary or JS bundle.
@@ -93,39 +74,28 @@ Also inspect:
 - Frameworks bundled in `Frameworks/` — any unexpected ones (analytics SDKs the user didn't intend,
   fingerprinting libraries)?
 
-### S5 — APK inspection (if `$ARTIFACT` is an `.apk`)
+### S5 — Android app archive inspection (if `<artifact>` is an Android app archive)
 
-```bash
-unzip -q "$ARTIFACT" -d "$TMPDIR/apk"
-
-# Manifest — binary XML, needs aapt to decode
-# If aapt isn't installed, fall back to strings on the binary manifest
-if command -v aapt2 >/dev/null; then
-  aapt2 dump xmltree "$ARTIFACT" --file AndroidManifest.xml | head -200
-else
-  echo "aapt2 not installed — falling back to strings on binary manifest"
-  strings "$TMPDIR/apk/AndroidManifest.xml" | head -100
-fi
-
-# Resources
-ls "$TMPDIR/apk/res/xml" 2>/dev/null
-
-# Native libraries
-ls "$TMPDIR/apk/lib" 2>/dev/null
-
-# DEX files — for embedded strings
-strings "$TMPDIR/apk/classes.dex" | grep -iE "(sk_live_|sk_test_|AKIA[0-9A-Z]{16}|api[._]?key)" | head -10
-
-# React Native JS bundle
-find "$TMPDIR/apk" -name "index.android.bundle" -o -name "*.hbc" | head -5
-```
+1. Unzip `<artifact>` into `<scratch-dir>/android`.
+2. **Manifest** — `AndroidManifest.xml` in the archive is binary XML and needs `aapt2` to decode. If
+   `aapt2` is available, use its `dump xmltree` subcommand on `<artifact>` with
+   `--file AndroidManifest.xml` and read the first ~200 lines. If it isn't, fall back to running
+   `strings` on the extracted binary `<scratch-dir>/android/AndroidManifest.xml` (first ~100 lines)
+   and note that the manifest decode fell back to `strings`.
+3. **Resources** — list `<scratch-dir>/android/res/xml`, if present.
+4. **Native libraries** — list `<scratch-dir>/android/lib`, if present.
+5. **DEX files, for embedded strings** — run `strings` on `<scratch-dir>/android/classes.dex` and
+   search the output, case-insensitively, for `(sk_live_|sk_test_|AKIA[0-9A-Z]{16}|api[._]?key)`
+   (first 10 hits).
+6. **React Native JS bundle** — look under `<scratch-dir>/android` for files named
+   `index.android.bundle` or `*.hbc` (first 5).
 
 **Expected:** no production secrets in the DEX, no secrets in the JS bundle. **Failure verdict
 (Critical):** secrets found.
 
-If `aapt2` is missing, apply the **install-and-continue protocol**: `aapt2` ships with Android SDK
-build-tools and isn't easily installed on its own — skip the manifest decode and proceed with
-`strings`-based inspection. Don't offer to install the Android SDK as part of the audit.
+If `aapt2` is missing, apply the **missing-tool protocol** with one difference: `aapt2` ships with
+the Android SDK build-tools and can't easily be set up on its own — skip the manifest decode and
+proceed with `strings`-based inspection. Don't offer to set up the Android SDK as part of the audit.
 
 ## Intrusive probes (consent required)
 
@@ -153,12 +123,12 @@ the user confirms behavior.
 
 ## What to record
 
-Same evidence shape as the baseline. For bundle-inspection findings, the "request" is the unzip
-command + the file inspected; the "response" is the matched content (redact secrets — do not echo
-the full secret value in the report; show prefix + length).
+Same evidence shape as the baseline. For bundle-inspection findings, the "request" is the extraction
+step + the file inspected; the "response" is the matched content (redact secrets — do not echo the
+full secret value in the report; show prefix + length).
 
-Cleanup: the `trap 'rm -rf "$TMPDIR"' EXIT` handles bundle extraction. Confirm the tmpdir is gone
-before writing the report.
+Cleanup: delete `<scratch-dir>` once bundle inspection is done (including after an error part-way
+through). Confirm it is gone before writing the report.
 
 In "What's next" — if the backend wasn't audited as its own target, recommend running
 `vibe-service-audit` against it. The mobile audit catches client-side issues; the backend has its

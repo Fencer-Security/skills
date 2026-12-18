@@ -10,7 +10,10 @@ Public marketplace of [Claude Code](https://code.claude.com) and [Codex](https:/
 | `fencer-compliance` | [`plugins/compliance`](plugins/compliance/) | SOC 2 vendor diligence and related compliance review skills. |
 | `fencer-intel` | [`plugins/intel`](plugins/intel/) | CVE triage, dependency lookup, and recent-vuln briefs on the public Fencer Intel feed. |
 
-## Install
+## Setup
+
+Plugin folders don't carry setup steps: the Claude plugin directory refuses plugin text with
+commands in it. Setup lives here instead.
 
 ### Claude Code
 
@@ -22,16 +25,38 @@ Public marketplace of [Claude Code](https://code.claude.com) and [Codex](https:/
 
 Use the name from the **Plugin** column, not the directory name. For example, `/plugin install fencer-intel@fencer`.
 
+`fencer-intel` connects the public Fencer Intel MCP server (`https://intel.fencer.dev/mcp`) when it is enabled. Run `/mcp` to check it is connected. It needs no API key.
+
 ### Codex
 
-Codex's marketplace catalog format is still stabilizing. For now, install plugins manually:
+Codex reads this repo's marketplace catalog directly:
 
 ```bash
-git clone https://github.com/Fencer-Security/skills ~/src/fencer-skills
-ln -s ~/src/fencer-skills/plugins/<directory> ~/.codex/plugins/<plugin-name>
+codex plugin marketplace add Fencer-Security/skills
+codex plugin add <plugin-name>@fencer
 ```
 
-Or drop individual `SKILL.md` files into `~/.agents/skills/` — they conform to the open [Agent Skills](https://agentskills.io) standard and work in Codex CLI, Claude Code, Gemini CLI, and Copilot.
+`fencer-intel` brings its MCP server with it; `codex mcp list` shows it. Older Codex builds without
+`codex plugin` can add the server by hand:
+
+```bash
+codex mcp add fencer-intel --url https://intel.fencer.dev/mcp
+```
+
+The `SKILL.md` files also conform to the open [Agent Skills](https://agentskills.io) standard, so
+you can drop one into `~/.agents/skills/` for Codex CLI, Claude Code, Gemini CLI, or Copilot.
+
+### Other MCP clients
+
+To use the Fencer Intel server without the skills, add them to your client's MCP config:
+
+```json
+{
+  "mcpServers": {
+    "fencer-intel": { "type": "http", "url": "https://intel.fencer.dev/mcp" }
+  }
+}
+```
 
 ## License
 

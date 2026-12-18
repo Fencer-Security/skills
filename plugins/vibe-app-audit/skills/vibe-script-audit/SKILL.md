@@ -41,40 +41,34 @@ Ask for the safe invocation at the start. If not provided, skip live tests and n
 
 ## Workflow
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-SHARED_DIR="$SKILL_DIR/../../shared"
-# Always reads:
-#   $SHARED_DIR/references/baseline.md
-#   $SHARED_DIR/references/live-tests-baseline.md
-#   $SHARED_DIR/references/report-template.md
-# Conditionally:
-#   $SKILL_DIR/references/live-tests.md  (if a safe invocation is provided)
-```
+Read these files, relative to this skill's directory: always
+`../../shared/references/baseline.md`, `../../shared/references/live-tests-baseline.md` and
+`../../shared/references/report-template.md`; `references/live-tests.md` if a safe invocation is
+provided.
 
 1. **Detect the language and entry points** (~30s).
 2. **Ask for the safe invocation command.**
-3. **Run the baseline** (`$SHARED_DIR/references/baseline.md`, checks A–D — for a single script,
+3. **Run the baseline** (`../../shared/references/baseline.md`, checks A–D — for a single script,
    deps and SAST may be thin; record what was checked).
 4. **Run the category-specific static checks** (sections 1–6 below).
 5. **Run live tests** if a safe invocation was provided. **MANDATORY**: read
-   `$SKILL_DIR/references/live-tests.md` in full before running any probe. Do NOT skip the
+   `references/live-tests.md` in full before running any probe. Do NOT skip the
    sandbox setup at the top of that file. Live tests run in an isolated `mktemp -d` — never
    against real data.
-6. **Render the report** using `$SHARED_DIR/references/report-template.md`.
+6. **Render the report** using `../../shared/references/report-template.md`.
 
 ### Detect the script shape
 
-```bash
-# Entry points
-grep -lE 'if __name__ == .__main__.' --include="*.py" -r . | head -10
-find . -maxdepth 3 -name "*.sh" -not -path "*/node_modules/*" | head -10
-grep -lE '^#!' . -r 2>/dev/null | head -10
+**Entry points:**
 
-# CLI parsing libraries
-grep -hE "(argparse|click|typer|fire)" --include="*.py" -r . | head -5
-grep -hE '"(commander|yargs|meow|cac|clipanion)"' package.json 2>/dev/null
-```
+- Grep for `if __name__ == .__main__.` in `*.py` files (file names only; first 10).
+- Glob for `*.sh` files up to three directories deep, skipping `node_modules` (first 10).
+- Grep for `^#!` across the repo (file names only; first 10) to catch extensionless scripts.
+
+**CLI parsing libraries:**
+
+- Grep for `(argparse|click|typer|fire)` in `*.py` files (first 5 hits).
+- Grep `package.json` for `"(commander|yargs|meow|cac|clipanion)"`.
 
 ## 1 — Argument handling
 
@@ -92,14 +86,13 @@ not the _source_.
 | Argument-supplied file path without `realpath` + containment             | **High**     |
 | No `--help` text on destructive flags                                    | **Low** (UX) |
 
-**Find the surface:**
+**Find the surface** with the Grep tool:
 
-```bash
-grep -rE "add_argument" --include="*.py" . | head -20
-grep -rE "@click\.(option|argument)|@app\.command" --include="*.py" . | head -10
-grep -rE "\.argument|\.option" --include="*.{ts,js}" . | head -20
-grep -nE '\$\{?[0-9@\*]\}?|\$@|\$\*' --include="*.sh" -r . | head -20
-```
+- `add_argument` in `*.py` files (first 20 hits).
+- `@click\.(option|argument)|@app\.command` in `*.py` files (first 10).
+- `\.argument|\.option` in `*.ts` and `*.js` files (first 20).
+- `\$\{?[0-9@\*]\}?|\$@|\$\*` in `*.sh` files, with line numbers (first 20) — positional
+  parameters, which carry the script's arguments.
 
 ## 2 — Subprocess and shell-out
 
@@ -110,26 +103,24 @@ boundary; list-form bypasses it.
 
 **Patterns to flag:**
 
-| Pattern                                               | Severity     |
-| ----------------------------------------------------- | ------------ |
-| `subprocess.run(..., shell=True)` with any user input | **Critical** |
-| `exec()` / `execSync()` with string concatenation     | **Critical** |
-| Bash executing user input as code                     | **Critical** |
-| Unquoted variables in shell commands (`rm $path`)     | **High**     |
+| Pattern                                                                       | Severity     |
+| ----------------------------------------------------------------------------- | ------------ |
+| `subprocess.run(..., shell=True)` with any user input                         | **Critical** |
+| `exec()` / `execSync()` with string concatenation                             | **Critical** |
+| Bash executing user input as code                                             | **Critical** |
+| Unquoted variables in shell commands (`rm` on a bare, unquoted path variable) | **High**     |
 
 **Safe patterns** (confirm and don't flag):
 
 - `subprocess.run(["cmd", arg1, arg2])` — list form, no shell.
 - `execFile(cmd, [arg1, arg2])` in Node — args go via argv, not a shell.
 
-**Find the surface:**
+**Find the surface** with the Grep tool (with line numbers):
 
-```bash
-grep -rnE "subprocess\.(run|call|Popen|check_output)|os\.(system|popen)" --include="*.py" . | head -30
-grep -rnE "shell=True" --include="*.py" . | head -20
-grep -rnE "(exec|execSync|spawn|spawnSync|child_process)" --include="*.{ts,js}" . | head -20
-grep -rnE '[e]val|\$\(' --include="*.sh" . | head -20
-```
+- `subprocess\.(run|call|Popen|check_output)|os\.(system|popen)` in `*.py` files (first 30 hits).
+- `shell=True` in `*.py` files (first 20).
+- `(exec|execSync|spawn|spawnSync|child_process)` in `*.ts` and `*.js` files (first 20).
+- `[e]val|\$\(` in `*.sh` files (first 20).
 
 ## 3 — File I/O
 
@@ -145,14 +136,12 @@ check the resolved path is under an allowed root. Normalization alone is half th
 | Writes to `/tmp/<predictable-name>` without `mkstemp` / `mktemp`                         | **Medium** — TOCTOU race |
 | Follows symlinks when writing to user-controlled paths (no `O_NOFOLLOW` / `lstat` check) | **Medium**               |
 
-**Find the surface:**
+**Find the surface** with the Grep tool (with line numbers):
 
-```bash
-grep -rnE "open\(.*\+|os\.path\.join.*input|join\(.*req" --include="*.py" . | head -20
-grep -rnE "(readFile|writeFile|fs\.).*\+.*argv" --include="*.{ts,js}" . | head -20
-grep -rnE "(os\.symlink|fs\.symlink|os\.readlink|fs\.lstat|os\.lstat)" \
-  --include="*.{ts,js,py}" . | head -10
-```
+- `open\(.*\+|os\.path\.join.*input|join\(.*req` in `*.py` files (first 20 hits).
+- `(readFile|writeFile|fs\.).*\+.*argv` in `*.ts` and `*.js` files (first 20).
+- `(os\.symlink|fs\.symlink|os\.readlink|fs\.lstat|os\.lstat)` in `*.ts`, `*.js` and `*.py`
+  files (first 10).
 
 ## 4 — Credential file hygiene
 
@@ -169,13 +158,12 @@ same file path.
 | Script reads a credfile from arg-supplied path without normalization | **Medium**                 |
 | Reads `~/.aws/credentials` etc. without checking owner-only mode     | **Low** — defense-in-depth |
 
-**Find the surface:**
+**Find the surface** with the Grep tool (with line numbers):
 
-```bash
-grep -rnE "(open|read|load).*\.(json|yaml|toml|env|secret|key|pem)" --include="*.{ts,js,py,sh}" .
-grep -rnE "os\.environ|process\.env" --include="*.{ts,js,py}" . | head -20
-grep -rnE "(stat|st_mode|access\()" --include="*.{ts,js,py}" . | head -10
-```
+- `(open|read|load).*\.(json|yaml|toml|env|secret|key|pem)` in `*.ts`, `*.js`, `*.py` and `*.sh`
+  files (all hits).
+- `os\.environ|process\.en[v]` in `*.ts`, `*.js` and `*.py` files (first 20).
+- `(stat|st_mode|access\()` in `*.ts`, `*.js` and `*.py` files (first 10).
 
 ## 5 — Network calls
 
@@ -192,13 +180,11 @@ flag or whether it runs unconditionally.
 | Cleartext HTTP for non-localhost remote, carrying credentials                            | **High**                         |
 | TLS verification disabled but gated behind a clearly-named debug env / `--insecure` flag | **Low** (note but don't promote) |
 
-**Find the surface:**
+**Find the surface** with the Grep tool (with line numbers), in `*.ts`, `*.js` and `*.py` files:
 
-```bash
-grep -rnE "(verify=False|rejectUnauthorized: false|InsecureSkipVerify|disable.*tls)" \
-  --include="*.{ts,js,py}" . | head -10
-grep -rnE "http://(?!localhost|127\.)" --include="*.{ts,js,py}" . | head -10
-```
+- `(verify=False|rejectUnauthorized: false|InsecureSkipVerify|disable.*tls)` (first 10 hits).
+- `http://(?!localhost|127\.)` (first 10). The lookahead needs a PCRE-capable search; if it isn't
+  available, Grep for `http://` and drop the `localhost` / `127.` hits by hand.
 
 Flag the same patterns as service audit: TLS verification disabled in non-test code path is
 **Critical**.
@@ -229,7 +215,7 @@ For each, check:
 
 ## Producing the report
 
-Read `$SHARED_DIR/references/report-template.md`. Save as
+Read `../../shared/references/report-template.md`. Save as
 `vibe-script-audit-<YYYY-MM-DD>-<HHMM>.md`. Tell the user the exact path.
 
 ## What this skill is NOT

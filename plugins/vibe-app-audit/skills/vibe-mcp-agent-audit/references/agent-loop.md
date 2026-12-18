@@ -30,20 +30,13 @@ prompt sets defaults; it doesn't enforce them.
 
 ## Step 1 — Map the loop
 
-```bash
-# Anthropic SDK
-grep -rE "client\.messages\.(create|stream).*tools=" --include="*.{ts,js,py}" . | head -10
+Use the Grep tool, in `*.ts`, `*.js` and `*.py` files:
 
-# OpenAI SDK
-grep -rE "client\.chat\.completions\.create.*tools=" --include="*.{ts,js,py}" . | head -10
-
-# Claude Agent SDK
-grep -rE "@anthropic-ai/claude-agent-sdk|claude-agent-sdk" --include="*.{ts,js,py}" . | head -5
-
-# LangChain / LangGraph
-grep -rE "(AgentExecutor|create_react_agent|create_tool_calling_agent|StateGraph)" \
-  --include="*.{ts,js,py}" . | head -10
-```
+- Anthropic SDK: `client\.messages\.(create|stream).*tools=` (first 10 hits).
+- OpenAI SDK: `client\.chat\.completions\.create.*tools=` (first 10).
+- Claude Agent SDK: `@anthropic-ai/claude-agent-sdk|claude-agent-sdk` (first 5).
+- LangChain / LangGraph: `(AgentExecutor|create_react_agent|create_tool_calling_agent|StateGraph)`
+  (first 10).
 
 Identify:
 
@@ -90,11 +83,9 @@ something that requires using a tool, confirm with the user before destructive o
 Indirect injection: content reaches the model via a tool, and that content tells the model to do
 something the user didn't ask for.
 
-Find tool outputs that flow into the next model turn:
-
-```bash
-grep -rE "(tool_result|ToolResult|messages\.append.*tool)" --include="*.{ts,js,py}" . | head -20
-```
+Find tool outputs that flow into the next model turn: Grep for
+`(tool_result|ToolResult|messages\.append.*tool)` in `*.ts`, `*.js` and `*.py` files (first 20
+hits).
 
 For each tool that fetches external content (HTTP, email, file, RSS):
 
@@ -115,21 +106,15 @@ For each destructive tool (delete, send, publish, pay):
 - Is the check enforced by the host code (gated by user response), or only by the system prompt
   ("ask the user")? Prompt-only checks can be bypassed by adversarial input. **High**.
 
-```bash
-grep -rE "(confirm|approval|input\(|prompt\(.*[yY]/[nN])" \
-  --include="*.{ts,js,py}" . | head -10
-```
+Grep for `(confirm|approval|input\(|prompt\(.*[yY]/[nN])` in `*.ts`, `*.js` and `*.py` files (first
+10 hits).
 
 ## Step 6 — Resource and budget limits
 
-```bash
-# Max iterations
-grep -rE "(max_iterations|max_steps|maxTurns|MAX_LOOP|while.*iteration)" \
-  --include="*.{ts,js,py}" . | head -10
+Use the Grep tool, in `*.ts`, `*.js` and `*.py` files (first 10 hits each):
 
-# Token budget per session
-grep -rE "(max_tokens|MAX_TOKENS|token_budget)" --include="*.{ts,js,py}" . | head -10
-```
+- Max iterations: `(max_iterations|max_steps|maxTurns|MAX_LOOP|while.*iteration)`
+- Token budget per session: `(max_tokens|MAX_TOKENS|token_budget)`
 
 Flag:
 

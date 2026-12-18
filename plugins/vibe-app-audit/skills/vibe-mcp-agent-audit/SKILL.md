@@ -37,56 +37,42 @@ Ask for the runtime target at the start. If not provided, skip live tests and no
 
 ## Workflow
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-SHARED_DIR="$SKILL_DIR/../../shared"
-# Always reads:
-#   $SHARED_DIR/references/baseline.md
-#   $SHARED_DIR/references/live-tests-baseline.md
-#   $SHARED_DIR/references/report-template.md
-# Conditionally:
-#   $SKILL_DIR/references/mcp-server.md   (if MCP server detected)
-#   $SKILL_DIR/references/agent-loop.md   (if an agent loop detected)
-#   $SKILL_DIR/references/live-tests.md   (if a runtime target is provided)
-```
+Read these files, relative to this skill's directory: always
+`../../shared/references/baseline.md`, `../../shared/references/live-tests-baseline.md` and
+`../../shared/references/report-template.md`; `references/mcp-server.md` if an MCP server is
+detected; `references/agent-loop.md` if an agent loop is detected; and `references/live-tests.md`
+if a runtime target is provided.
 
 1. **Detect what kind of thing this is** (~30s — see below).
 2. **Ask for the runtime target.**
-3. **Run the baseline** (`$SHARED_DIR/references/baseline.md`, checks A–D).
+3. **Run the baseline** (`../../shared/references/baseline.md`, checks A–D).
 4. **Run the category-specific static checks** (sections 1–6 below). Read the matching
    reference file.
-5. **Run live tests** if a target was provided. Read `$SHARED_DIR/references/live-tests-baseline.md`
-   then `$SKILL_DIR/references/live-tests.md`.
-6. **Render the report** using `$SHARED_DIR/references/report-template.md`.
+5. **Run live tests** if a target was provided. Read
+   `../../shared/references/live-tests-baseline.md` then `references/live-tests.md`.
+6. **Render the report** using `../../shared/references/report-template.md`.
 
 ### Detect the shape
 
-```bash
-# MCP SDKs
-grep -hE '"@modelcontextprotocol/sdk"' package.json 2>/dev/null
-grep -hE "(mcp|fastmcp)" requirements.txt pyproject.toml 2>/dev/null
+Use the Grep tool:
 
-# Agent SDKs
-grep -hE '"@anthropic-ai/(claude-agent-sdk|sdk)"|"openai"|"langchain"|"langgraph"' \
-  package.json 2>/dev/null
-grep -hE "(anthropic|openai|langchain|langgraph)" requirements.txt pyproject.toml 2>/dev/null
-
-# Tool registration patterns
-grep -rE "(server\.tool|@mcp\.tool|tools/list|registerTool)" --include="*.{ts,js,py}" . | head -20
-grep -rE "(StructuredTool|@tool|client\.messages.create.*tools=)" \
-  --include="*.{ts,js,py}" . | head -20
-
-# Transport
-grep -rE "(StdioServerTransport|SSEServerTransport|HttpServerTransport)" \
-  --include="*.{ts,js,py}" . | head -10
-```
+- **MCP SDKs:** `"@modelcontextprotocol/sdk"` in `package.json`; `(mcp|fastmcp)` in
+  `requirements.txt` and `pyproject.toml`.
+- **Agent SDKs:** `"@anthropic-ai/(claude-agent-sdk|sdk)"|"openai"|"langchain"|"langgraph"` in
+  `package.json`; `(anthropic|openai|langchain|langgraph)` in `requirements.txt` and
+  `pyproject.toml`.
+- **Tool registration patterns:** `(server\.tool|@mcp\.tool|tools/list|registerTool)` and
+  `(StructuredTool|@tool|client\.messages.create.*tools=)` in `*.ts`, `*.js` and `*.py` files
+  (first 20 hits each).
+- **Transport:** `(StdioServerTransport|SSEServerTransport|HttpServerTransport)` in `*.ts`, `*.js`
+  and `*.py` files (first 10 hits).
 
 **MANDATORY** based on detection:
 
 - **MCP server only** (server exposes tools to clients, no autonomous agent loop) →
-  **MANDATORY: read `$SKILL_DIR/references/mcp-server.md` in full.** Do NOT load `agent-loop.md`.
+  **MANDATORY: read `references/mcp-server.md` in full.** Do NOT load `agent-loop.md`.
 - **Agent loop only** (uses LLM SDK with tools, no MCP surface) → **MANDATORY: read
-  `$SKILL_DIR/references/agent-loop.md` in full.** Do NOT load `mcp-server.md`.
+  `references/agent-loop.md` in full.** Do NOT load `mcp-server.md`.
 - **Both** (agent that's also an MCP server, or MCP server with its own internal agent) →
   read both, MCP first.
 
@@ -94,8 +80,8 @@ grep -rE "(StdioServerTransport|SSEServerTransport|HttpServerTransport)" \
 
 **Before classifying a tool, ask yourself**: if the LLM were jailbroken or prompt-injected,
 what's the worst this _one_ tool lets the attacker do? "Read a file" sounds benign until the
-path is unconstrained. "Fetch a URL" sounds benign until `file://` or `http://169.254.169.254`
-work. Classify by the _worst legal use_ of the tool, not the intended one.
+path is unconstrained. "Fetch a URL" sounds benign until `file://` or the cloud metadata-service
+address work. Classify by the _worst legal use_ of the tool, not the intended one.
 
 List every tool the server / agent exposes. For each:
 
@@ -222,18 +208,14 @@ not the code shape.
 | No token budget per session in a SaaS deployment                            | **Medium** — cost-DoS vector                           |
 | Tool returns can balloon the context (full file contents, entire web pages) | **Low** — cost + accuracy degradation                  |
 
-**Find the surface:**
+**Find the surface** with the Grep tool, in `*.ts`, `*.js` and `*.py` files (first 10 hits each):
 
-```bash
-grep -rE "(max_iterations|max_steps|max_tokens|maxTurns|MAX_LOOP)" \
-  --include="*.{ts,js,py}" . | head -10
-grep -rE "(setMaxListeners|stack.*limit|sys\.setrecursionlimit)" \
-  --include="*.{ts,js,py}" . | head -10
-```
+- `(max_iterations|max_steps|max_tokens|maxTurns|MAX_LOOP)`
+- `(setMaxListeners|stack.*limit|sys\.setrecursionlimit)`
 
 ## Producing the report
 
-Read `$SHARED_DIR/references/report-template.md`. Save as
+Read `../../shared/references/report-template.md`. Save as
 `vibe-mcp-agent-audit-<YYYY-MM-DD>-<HHMM>.md`. Tell the user the exact path.
 
 ## What this skill is NOT

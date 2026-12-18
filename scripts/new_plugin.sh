@@ -56,16 +56,13 @@ $DESCRIPTION
 
 _(Add skills under \`skills/<skill-name>/SKILL.md\`.)_
 
-## Install
+## Setup
 
-\`\`\`
-/plugin marketplace add https://github.com/Fencer-Security/skills
-/plugin install $NAME@fencer
-\`\`\`
+Setup for Claude Code and Codex is in the [repository README](https://github.com/Fencer-Security/skills#setup).
 MD
 
 echo "Created plugin at $PLUGIN_DIR"
 echo "Next:"
 echo "  - Add skills under $PLUGIN_DIR/skills/<skill-name>/SKILL.md"
 echo "  - Add an entry for '$NAME' to .claude-plugin/marketplace.json"
-echo "  - Run scripts/validate_manifests.py"
+echo "  - Run scripts/validate_manifests.py (it also checks plugin text for words the Claude plugin directory refuses)"

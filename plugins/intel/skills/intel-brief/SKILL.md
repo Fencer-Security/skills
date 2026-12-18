@@ -10,16 +10,13 @@ Summarize what Fencer Intel newly lists, for a window the user names. Default th
 when they do not name one.
 
 This repo has no scheduled job. Watching means handing the user the public RSS URL for the same
-filter and telling them a reader (including Slack's `/feed subscribe`) can poll it. Do not promise
+filter and telling them any RSS reader (Slack's RSS app included) can poll it. Do not promise
 to check again later.
 
 ## Before the lookup
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-```
-
-Read `$SKILL_DIR/../../shared/references/using-intel.md` in full and follow it. Page only the
+Read `../../shared/references/using-intel.md`, relative to this skill's directory, in full and follow
+it. Page only the
 public tools. Do not invent entries to fill a quiet window.
 
 ## What to ask the feed
@@ -71,7 +68,7 @@ older, better-known vulnerabilities.
 **Keep watching.** Give the feed URL with the same filters you just used, `format` left as RSS.
 An example shape, not a default, is `https://intel.fencer.dev/feed?filter=kev&tech=nextjs`.
 
-Say they can subscribe to that URL, including with Slack's `/feed subscribe`. Do not create a
+Say they can subscribe to that URL in any RSS reader. Do not create a
 stored stack report for a watch.
 
 End with the Sources paragraph from the shared reference.

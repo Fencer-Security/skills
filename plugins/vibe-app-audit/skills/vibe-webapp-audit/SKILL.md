@@ -38,51 +38,38 @@ and note this in the report.
 
 ## Workflow
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-SHARED_DIR="$SKILL_DIR/../../shared"
-# Always reads:
-#   $SHARED_DIR/references/baseline.md
-#   $SHARED_DIR/references/live-tests-baseline.md
-#   $SHARED_DIR/references/report-template.md
-# Conditionally:
-#   $SKILL_DIR/references/supabase.md     (if Supabase detected)
-#   $SKILL_DIR/references/postgres.md     (if Postgres + app framework)
-#   $SKILL_DIR/references/live-tests.md   (if a deployed URL is provided)
-```
+Read these files, relative to this skill's directory:
+
+- Always: `../../shared/references/baseline.md`, `../../shared/references/live-tests-baseline.md`
+  and `../../shared/references/report-template.md`.
+- `references/supabase.md` when Supabase is detected.
+- `references/postgres.md` when Postgres + an app framework is detected.
+- `references/live-tests.md` when a deployed URL is provided.
 
 1. **Detect the stack** (~30s — see below).
 2. **Ask for the deployed URL.** Record what the user gave you.
-3. **Run the baseline.** Read `$SHARED_DIR/references/baseline.md` and run checks A–D (secrets,
-   SAST, deps, monitoring).
+3. **Run the baseline.** Read `../../shared/references/baseline.md` and run Checks A–D (secrets,
+   SAST, deps, monitoring), following its missing-tool protocol when a scanner isn't available.
 4. **Run the category-specific static checks** (sections 1–4 below).
 5. **Run live tests** (if a deployed URL was provided). Read
-   `$SHARED_DIR/references/live-tests-baseline.md` for the protocol and
-   `$SKILL_DIR/references/live-tests.md` for the webapp-specific probes.
-6. **Render the report** using `$SHARED_DIR/references/report-template.md`.
+   `../../shared/references/live-tests-baseline.md` for the protocol and
+   `references/live-tests.md` for the webapp-specific probes.
+6. **Render the report** using `../../shared/references/report-template.md`.
 
 For each finding, capture: severity (Critical / High / Medium / Low / Info), file path + line
 number where applicable, a one-sentence description, and a one-sentence fix.
 
 ### Detect the stack first
 
-```bash
-# What kind of project? (some manifests are expected to be absent)
-ls package.json pyproject.toml requirements.txt Gemfile go.mod 2>/dev/null
-
-# What's in package.json (if present)?
-[ -f package.json ] && head -50 package.json
-
-# Supabase?
-grep -rl "supabase" --include="*.{ts,tsx,js,jsx,py}" . | head -5
-
-# Postgres directly?
-grep -rlE "pg|psycopg|sequelize|prisma|knex|drizzle" --include="*.{ts,js,py}" . | head -5
-
-# Framework?
-grep -hE "next|vite|express|fastapi|django|flask|rails" \
-  package.json pyproject.toml Gemfile 2>/dev/null
-```
+- **What kind of project?** Glob for `package.json`, `pyproject.toml`, `requirements.txt`,
+  `Gemfile` and `go.mod` at the repo root (some are expected to be absent).
+- **What's in `package.json`** (if present)? Read its first ~50 lines.
+- **Supabase?** Grep for `supabase` in `*.ts`, `*.tsx`, `*.js`, `*.jsx`, `*.py` files (file
+  names only; the first ~5 hits are enough).
+- **Postgres directly?** Grep for `pg|psycopg|sequelize|prisma|knex|drizzle` in `*.ts`, `*.js`,
+  `*.py` files (file names only; first ~5 hits).
+- **Framework?** Grep for `next|vite|express|fastapi|django|flask|rails` in `package.json`,
+  `pyproject.toml` and `Gemfile`.
 
 If Supabase is in the stack, you'll need `references/supabase.md` for sections 1 and 3 below. If
 it's plain Postgres + an app framework, you'll need `references/postgres.md`. If both are present
@@ -93,9 +80,9 @@ database backend detected" and move on.
 
 Backend-specific. **MANDATORY** — based on what was detected:
 
-- **Supabase detected** → **MANDATORY: read `$SKILL_DIR/references/supabase.md` in full before
+- **Supabase detected** → **MANDATORY: read `references/supabase.md` in full before
   proceeding.** Do NOT load `postgres.md` for this path.
-- **Plain Postgres + app framework** → **MANDATORY: read `$SKILL_DIR/references/postgres.md` in
+- **Plain Postgres + app framework** → **MANDATORY: read `references/postgres.md` in
   full before proceeding.** Do NOT load `supabase.md` for this path.
 - **Both detected** (rare) → read both, in the order above.
 - **Neither** → record "skipped: no recognized database backend" and move on. Do NOT load
@@ -125,14 +112,11 @@ how clean the code looks.
 
 **Find the surface** (grep is illustration, not the check):
 
-```bash
-find . -path ./node_modules -prune -o \
-  \( -path "*/api/*" -o -path "*/routes/*" -o -name "route.ts" -o -name "route.js" \) \
-  -print | head -30
-
-grep -hE '"(zod|yup|joi|valibot|class-validator|pydantic|marshmallow)"' \
-  package.json pyproject.toml requirements.txt 2>/dev/null
-```
+- Glob for route files outside `node_modules`: paths containing `/api/` or `/routes/`, and files
+  named `route.ts` or `route.js` (the first ~30 are enough to start).
+- Grep `package.json`, `pyproject.toml` and `requirements.txt` for
+  `"(zod|yup|joi|valibot|class-validator|pydantic|marshmallow)"` to see which validation library,
+  if any, is a dependency.
 
 For each handler found, open it and walk the data path from `req.body` / `request.json()` to
 its first use. Apply the table above.
@@ -182,14 +166,11 @@ the no-deployed-URL case.
 
 **Where header config lives:**
 
-```bash
-# Next.js
-grep -A20 "headers" next.config.js next.config.mjs next.config.ts 2>/dev/null
-# Vercel / Netlify (override framework defaults)
-cat vercel.json netlify.toml 2>/dev/null
-# Express helmet
-grep -r "helmet" --include="*.{ts,js}" . | head -5
-```
+- **Next.js:** Grep for `headers` in `next.config.js`, `next.config.mjs` and `next.config.ts`,
+  and read ~20 lines after each match.
+- **Vercel / Netlify** (these override framework defaults): read `vercel.json` and
+  `netlify.toml` if present.
+- **Express helmet:** Grep for `helmet` in `*.ts` and `*.js` files (first ~5 hits).
 
 If there's no header config in the repo and no deployed URL to probe, record this as
 "Headers: cannot verify without deployed URL — no header configuration found in repo, which
@@ -197,7 +178,7 @@ suggests defaults are in use." Severity: **Info**.
 
 ## Producing the report
 
-Read `$SHARED_DIR/references/report-template.md` for the exact format, then render findings into
+Read `../../shared/references/report-template.md` for the exact format, then render findings into
 it. Save the report to the working directory as `vibe-webapp-audit-<YYYY-MM-DD>-<HHMM>.md` —
 always include the time. Tell the user the exact path. Don't file Linear issues, send Slack
 messages, or do anything else with the findings unless the user explicitly asks.
