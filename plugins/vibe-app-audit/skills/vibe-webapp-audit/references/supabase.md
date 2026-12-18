@@ -52,11 +52,8 @@ ORDER BY tablename, policyname;
 
 ### Via migrations (fallback)
 
-```bash
-find . -path "*/supabase/migrations/*.sql" -type f | sort
-# or
-find . -path "*/migrations/*.sql" -type f | sort
-```
+Glob for `**/supabase/migrations/*.sql`, or failing that `**/migrations/*.sql`, and read the files
+in sorted (filename) order.
 
 For each migration file, look for:
 
@@ -106,9 +103,7 @@ it, rows with `NULL user_id` may behave unexpectedly.
 
 **Bug 4 — Service role key used in client code paths.** Search the codebase:
 
-```bash
-grep -rE "service_role|SUPABASE_SERVICE_ROLE" --include="*.ts" --include="*.tsx" --include="*.js" --include="*.jsx" .
-```
+Grep for `service_role|SUPABASE_SERVICE_ROLE` in `*.ts`, `*.tsx`, `*.js`, `*.jsx` files.
 
 The service role key bypasses RLS entirely. It should appear ONLY in server-side code (API routes,
 server actions, edge functions). If you find it in:

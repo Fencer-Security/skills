@@ -1,20 +1,19 @@
 # Webapp live tests
 
-Read after `$SHARED_DIR/references/live-tests-baseline.md`. The baseline defines the protocol
-(target acquisition, safe vs intrusive, production guard, evidence shape, cleanup); this file
-defines the webapp-specific probes.
+Read after `../../shared/references/live-tests-baseline.md` (relative to this skill's directory).
+The baseline defines the protocol (target acquisition, safe vs intrusive, production guard, evidence
+shape, cleanup); this file defines the webapp-specific probes.
 
-The live target is a deployed URL: `https://app.example.com`. Apply the production guard before any
-probe.
+The live target is a deployed URL, written `<target-url>` below (e.g. `https://app.example.com`).
+Apply the production guard before any probe.
 
 ## Safe probes (run by default)
 
 ### S1 — Security header probe
 
-```bash
-curl -sI "$TARGET" | grep -iE \
-  "content-security-policy|x-frame-options|x-content-type-options|strict-transport-security|referrer-policy|permissions-policy"
-```
+Send `HEAD <target-url>` and look at the response headers for
+`content-security-policy|x-frame-options|x-content-type-options|strict-transport-security|referrer-policy|permissions-policy`
+(case-insensitive).
 
 Score what's missing. **Severity:**
 
@@ -29,11 +28,12 @@ Score what's missing. **Severity:**
 
 Only if Supabase is in the stack and the anon key is present in client code:
 
-```bash
-# Extract anon key and project URL from .env or client code, then:
-curl -s "https://<project>.supabase.co/rest/v1/<table>?select=*&limit=5" \
-  -H "apikey: <ANON_KEY>" \
-  -H "Authorization: Bearer <ANON_KEY>"
+Take the anon key and project URL from the dotenv files or client code, then send:
+
+```text
+GET https://<project>.supabase.co/rest/v1/<table>?select=*&limit=5
+apikey: <ANON_KEY>
+Authorization: Bearer <ANON_KEY>
 ```
 
 For each table you find in migration files or referenced in client code, hit it as anon. Expected
@@ -50,10 +50,8 @@ For each route handler that should require auth (anything under `/api/` that mut
 returns user data), send an anonymous GET/POST and confirm `401`/`403`. A `200` with data is a
 critical authorization gap.
 
-```bash
-curl -s -o /dev/null -w "%{http_code}\n" "$TARGET/api/<endpoint>"
-curl -s -X POST -o /dev/null -w "%{http_code}\n" "$TARGET/api/<endpoint>" -d '{}'
-```
+Send `GET <target-url>/api/<endpoint>` and `POST <target-url>/api/<endpoint>` with body `{}`, both
+with no credentials, and record only the status code of each.
 
 **Severity:** Anonymous access to a user-data endpoint: **Critical**. Anonymous access to a write
 endpoint: **Critical**.
@@ -62,16 +60,13 @@ endpoint: **Critical**.
 
 Trigger errors and inspect responses for stack traces, secret leakage, and framework internals:
 
-```bash
-# Missing route
-curl -s "$TARGET/this-route-does-not-exist-$(date +%s)" | head -100
+- **Missing route:** `GET <target-url>/this-route-does-not-exist-<unix-timestamp>` (the timestamp
+  keeps the path unique).
+- **Malformed query:** `GET <target-url>/api/<endpoint>?id=not-a-uuid`.
+- **Malformed JSON to a known endpoint:** `POST <target-url>/api/<endpoint>` with
+  `Content-Type: application/json` and the body `{`.
 
-# Malformed query
-curl -s "$TARGET/api/<endpoint>?id=not-a-uuid" | head -100
-
-# Malformed JSON to a known endpoint
-curl -s -X POST "$TARGET/api/<endpoint>" -H "Content-Type: application/json" -d '{' | head -100
-```
+Read the first ~100 lines of each response body.
 
 **Severity:**
 
@@ -81,10 +76,9 @@ curl -s -X POST "$TARGET/api/<endpoint>" -H "Content-Type: application/json" -d 
 
 ### S5 — Mixed-content / HSTS behavior
 
-```bash
-# HTTP → HTTPS redirect
-curl -sI "http://${TARGET#https://}" | grep -iE "^(HTTP|Location|Strict-Transport)"
-```
+Send `HEAD` to the `http://` version of the target (the same host with `https://` swapped for
+`http://`) and look at the status line, the `Location` header and any `Strict-Transport-Security`
+header. A 301/308 (or 302/307) whose `Location` points at the `https://` URL is a redirect.
 
 **Severity:** HTTPS site with no HTTP→HTTPS redirect: **Medium**.
 
@@ -113,9 +107,8 @@ user B. Read-only, but exercises the app's data path. Proceed? [y/N]"
 
 For each form input and query parameter that ends up rendered:
 
-```bash
-curl -s "$TARGET/<path>?q=<script>alert(1)</script>" | grep -c "<script>alert(1)</script>"
-```
+Send `GET <target-url>/<path>?q=<script>alert(1)</script>` and count how many times the literal
+string `<script>alert(1)</script>` appears in the response body.
 
 A non-zero count is a reflected XSS finding: **High**.
 

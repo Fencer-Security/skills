@@ -45,7 +45,8 @@ the bot token is the only secret protecting the gateway connection — see token
 
 ## OAuth scopes / permissions
 
-Discord uses a bitfield "permissions integer" baked into the install URL. Common over-broad bits:
+Discord uses a bitfield "permissions integer" baked into the bot's invite (OAuth2 authorize) URL.
+Common over-broad bits:
 
 | Permission       | Value     | Notes                                                   |
 | ---------------- | --------- | ------------------------------------------------------- |

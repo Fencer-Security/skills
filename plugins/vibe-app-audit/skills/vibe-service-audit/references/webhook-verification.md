@@ -28,19 +28,15 @@ Severity: **Critical** — the endpoint is functionally unauthenticated, but app
 
 ## Step 1 — Find every webhook endpoint
 
-```bash
-# Route handlers commonly named "webhook"
-find . -path ./node_modules -prune -o \
-  \( -path "*/webhook*" -o -name "*webhook*.{ts,js,py,rb}" \) -print | head -20
-
-# Endpoints that read raw bodies (signature verification needs the raw body, not parsed JSON)
-grep -rE "(req\.rawBody|getRawBody|express\.raw|bodyParser\.raw|request\.body\.decode)" \
-  --include="*.{ts,js,py}" . | head -20
-
-# Direct handlers for the well-known platforms
-grep -rlE "(stripe-signature|x-hub-signature|x-shopify-hmac|x-slack-signature|x-square-hmacsha256|x-zoom-signature)" \
-  --include="*.{ts,js,py}" . | head -20
-```
+- **Route handlers commonly named "webhook":** Glob outside `node_modules` for paths containing
+  `/webhook` (any directory starting with `webhook`) and for `*webhook*.ts`, `*webhook*.js`,
+  `*webhook*.py`, `*webhook*.rb` files (first ~20).
+- **Endpoints that read raw bodies** (signature verification needs the raw body, not parsed JSON):
+  Grep for `(req\.rawBody|getRawBody|express\.raw|bodyParser\.raw|request\.body\.decode)` in `*.ts`,
+  `*.js`, `*.py` files (first ~20).
+- **Direct handlers for the well-known platforms:** Grep for
+  `(stripe-signature|x-hub-signature|x-shopify-hmac|x-slack-signature|x-square-hmacsha256|x-zoom-signature)`
+  in `*.ts`, `*.js`, `*.py` files (file names only; first ~20).
 
 For each endpoint found, open it and verify:
 

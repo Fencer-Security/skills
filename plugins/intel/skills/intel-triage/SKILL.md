@@ -10,17 +10,11 @@ Answer one question: given this id, what does Fencer Intel say, and how soon sho
 
 ## Before the lookup
 
-Read the shared contract. From this skill's directory:
-
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-```
-
-Read `$SKILL_DIR/../../shared/references/using-intel.md` in full. Follow it for the tool arguments,
-the empty-result rule, distros that must not be displayed, and the Sources paragraph. If that file
-is not on disk, use only the `fencer-intel` MCP tools (or the public GET endpoints named there) and
-still end with the NVD sentence: "This product uses data from the NVD API but is not endorsed or
-certified by the NVD."
+Read `../../shared/references/using-intel.md`, relative to this skill's directory, in full. Follow it
+for the tool arguments, the empty-result rule, distros that must not be displayed, and the Sources
+paragraph. If that file is not on disk, use only the `fencer-intel` MCP tools (or the public GET
+endpoints on intel.fencer.dev) and still end with the NVD sentence: "This product uses data from the
+NVD API but is not endorsed or certified by the NVD."
 
 ## Steps
 

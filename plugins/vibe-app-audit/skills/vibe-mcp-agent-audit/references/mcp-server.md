@@ -19,7 +19,7 @@ The threat model:
 helpful:
 
 ```ts
-throw new Error(`Invalid path: ${args.path}`);
+throw new Error("Invalid path: " + args.path);
 ```
 
 …but in an LLM-driven context, the error message goes back into the model's context as the "tool
@@ -34,15 +34,11 @@ Critical** if the server exposes destructive tools.
 
 ## Step 1 — Enumerate the tool surface
 
-```bash
-# TypeScript SDK
-grep -rE "server\.tool\(|server\.registerTool\(|setRequestHandler.*tools" \
-  --include="*.{ts,js}" . | head -30
+Use the Grep tool (first 30 hits each):
 
-# Python SDK
-grep -rE "@mcp\.tool|@server\.list_tools|@server\.call_tool" \
-  --include="*.py" . | head -30
-```
+- TypeScript SDK: `server\.tool\(|server\.registerTool\(|setRequestHandler.*tools` in `*.ts` and
+  `*.js` files.
+- Python SDK: `@mcp\.tool|@server\.list_tools|@server\.call_tool` in `*.py` files.
 
 For each tool, record name, parameter schema, and what the handler does. If there are more than ~10
 tools, group them by side-effect class for the report.
@@ -54,8 +50,8 @@ tools, group them by side-effect class for the report.
 | **Pure compute**               | `convert_units`, `format_date`                       | Schema validation; rate / size limits                              |
 | **Filesystem read**            | `read_file`, `list_directory`, `search_files`        | Path canonicalization; containment to an allowed root              |
 | **Filesystem write**           | `write_file`, `create_directory`, `move_file`        | Containment + write-allowlist; no overwriting code files           |
-| **Subprocess**                 | `run_command`, `git_*`, `npm_install`                | Argument vector (not shell=True); allowlist of commands            |
-| **Network (outbound)**         | `fetch_url`, `download`, `query_database`            | Scheme/host allowlist; no internal addresses (SSRF)                |
+| **Subprocess**                 | `run_command`, `git_*`, `run_tests`                  | Argument vector (not shell=True); allowlist of commands            |
+| **Network (outbound)**         | `fetch_url`, `fetch_file`, `query_database`          | Scheme/host allowlist; no internal addresses (SSRF)                |
 | **Network (inbound triggers)** | Posting to channels, sending emails, opening tickets | Authorization on the receiving end; rate limits                    |
 | **Mutating external state**    | `delete_*`, `update_*`, `send_*`                     | Confirmation step on the client side or out-of-band; reversibility |
 
@@ -94,10 +90,8 @@ Patterns to flag:
 
 ## Step 4 — Transport
 
-```bash
-grep -rE "(StdioServerTransport|SSEServerTransport|StreamableHttpServerTransport)" \
-  --include="*.{ts,js,py}" . | head -10
-```
+Grep for `(StdioServerTransport|SSEServerTransport|StreamableHttpServerTransport)` in `*.ts`, `*.js`
+and `*.py` files (first 10 hits).
 
 **stdio** transport: server runs as a child process of the client. No network exposure. The client
 controls the connection. Authorization is moot — the client process is trusted.
@@ -112,10 +106,8 @@ The audit must verify:
 
 ## Step 5 — Secrets in tool outputs
 
-```bash
-grep -rE "(process\.env|os\.environ).*=.*tool|return.*process\.env" \
-  --include="*.{ts,js,py}" . | head -10
-```
+Grep for `(process\.en[v]|os\.environ).*=.*tool|return.*process\.en[v]` in `*.ts`, `*.js` and `*.py`
+files (first 10 hits). (`en[v]` matches the same text as `env`.)
 
 Flag:
 

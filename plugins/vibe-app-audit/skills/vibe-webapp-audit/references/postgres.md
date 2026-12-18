@@ -29,16 +29,10 @@ filters by user. **Severity: Critical** — any authenticated user can read anyo
 
 Figure out how the app authenticates and authorizes requests. Detect the framework first:
 
-```bash
-# Express / Fastify / Next API routes
-grep -E '"(express|fastify|next)"' package.json
-
-# Django / FastAPI / Flask
-grep -E "(django|fastapi|flask)" requirements.txt pyproject.toml
-
-# Rails
-[ -f Gemfile ] && grep -E "rails" Gemfile
-```
+- **Express / Fastify / Next API routes:** Grep `package.json` for `"(express|fastify|next)"`.
+- **Django / FastAPI / Flask:** Grep `requirements.txt` and `pyproject.toml` for
+  `(django|fastapi|flask)`.
+- **Rails:** if a `Gemfile` exists, Grep it for `rails`.
 
 For each framework, the authz patterns to look for:
 
@@ -73,23 +67,13 @@ For each framework, the authz patterns to look for:
 
 Find route handlers that touch user data:
 
-```bash
-# Next.js App Router routes
-find . -name "route.ts" -o -name "route.js" 2>/dev/null | grep -v node_modules
-
-# Express-style routes
-grep -rE "(app|router)\.(get|post|put|patch|delete)\(" \
-  --include="*.ts" --include="*.js" . 2>/dev/null | grep -v node_modules
-
-# Django views/viewsets
-grep -rE "class.*ViewSet|def get_queryset|@api_view" --include="*.py" . 2>/dev/null
-
-# FastAPI endpoints
-grep -rE "@(app|router)\.(get|post|put|patch|delete)" --include="*.py" . 2>/dev/null
-
-# Rails controllers
-find . -path "*/app/controllers/*.rb" 2>/dev/null
-```
+- **Next.js App Router routes:** Glob for files named `route.ts` or `route.js`, ignoring
+  `node_modules`.
+- **Express-style routes:** Grep for `(app|router)\.(get|post|put|patch|delete)\(` in `*.ts` and
+  `*.js` files, ignoring `node_modules`.
+- **Django views/viewsets:** Grep for `class.*ViewSet|def get_queryset|@api_view` in `*.py` files.
+- **FastAPI endpoints:** Grep for `@(app|router)\.(get|post|put|patch|delete)` in `*.py` files.
+- **Rails controllers:** Glob for `**/app/controllers/**/*.rb`.
 
 For each handler that takes a resource ID (params, query, body) and reads or writes user-scoped
 data, verify:
@@ -171,13 +155,10 @@ Severity: **Critical**.
 
 ## Step 3 — Check the database connection itself
 
-```bash
-# Connection string patterns
-grep -rE "(postgres|postgresql|mysql)://" --include="*.ts" --include="*.js" --include="*.py" --include="*.env*" . 2>/dev/null
-
-# ORM config
-find . -name "schema.prisma" -o -name "drizzle.config*" -o -name "knexfile*" 2>/dev/null
-```
+- **Connection string patterns:** Grep for `(postgres|postgresql|mysql)://` in `*.ts`, `*.js`,
+  `*.py` files and in dotenv files (the base file and its `.local` / `.production` variants, i.e.
+  files whose name starts with a dot followed by `env`).
+- **ORM config:** Glob for `schema.prisma`, `drizzle.config*` and `knexfile*`.
 
 Things to flag:
 
@@ -189,9 +170,8 @@ Things to flag:
 
 ## Step 4 — Check for raw SQL with string interpolation
 
-```bash
-grep -rnE "(query|execute|raw)\([\"\`].*\$\{|format\(.*%s" --include="*.ts" --include="*.js" --include="*.py" . 2>/dev/null | grep -v node_modules | head -20
-```
+Grep (with line numbers) for ``(query|execute|raw)\(["`].*\$\{|format\(.*%s`` in `*.ts`, `*.js`,
+`*.py` files, ignoring `node_modules`; the first ~20 hits are enough to start.
 
 Any SQL built with string concatenation or template interpolation of user input is a SQL injection
 candidate. Severity: **Critical** if user input reaches it, **High** if input is "trusted" but still

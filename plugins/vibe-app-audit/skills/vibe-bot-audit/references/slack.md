@@ -35,7 +35,7 @@ Bugs to flag:
 - Hand-rolled HMAC using `===` to compare. **High**.
 - No timestamp check (`v0:<ts>:<body>` HMAC verified but `ts` never checked against the clock).
   **High**.
-- Signing secret committed in `.env.example` or a comment with a real value. **Critical**.
+- Signing secret committed in an example dotenv file or a comment with a real value. **Critical**.
 
 ## OAuth scopes
 
@@ -59,14 +59,15 @@ the bot act _as_ the user and have the user's full visibility.
 
 ## Token storage
 
-For multi-workspace bots, each install has its own bot token and (sometimes) user tokens. These are
-usually kept in an `installations` or `workspaces` table.
+For multi-workspace bots, each workspace the app is added to has its own bot token and (sometimes)
+user tokens. These are usually kept in a per-workspace token table (the one behind Bolt's OAuth
+token store, or a `workspaces` table).
 
 Flag:
 
-- Installation tokens in plain text in a database column with no application-layer encryption.
+- Per-workspace tokens in plain text in a database column with no application-layer encryption.
   **Medium**.
-- Tokens logged in installation/uninstall handlers. **High**.
+- Tokens logged in the OAuth-callback or app-removal handlers. **High**.
 - Refresh token rotation (Slack rotates bot tokens if the feature is enabled): if the bot doesn't
   handle rotation, tokens will expire silently. **Low** (not a security issue per se, but flag if
   the team relies on long-lived tokens).

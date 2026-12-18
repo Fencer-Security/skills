@@ -43,15 +43,17 @@ def test_mcp_config_is_public_and_unauthenticated() -> None:
     assert servers["fencer-intel"] == {"type": "http", "url": "https://intel.fencer.dev/mcp"}
 
 
-def test_manifests_match_and_point_at_mcp_json() -> None:
+def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
     claude = (PLUGIN / ".claude-plugin" / "plugin.json").read_text()
     codex = (PLUGIN / ".codex-plugin" / "plugin.json").read_text()
     assert claude == codex
     manifest = json.loads(claude)
     assert manifest["name"] == "fencer-intel"
     assert manifest["license"] == "Apache-2.0"
-    assert manifest["mcpServers"] == "./.mcp.json"
-    assert manifest["version"] == "0.1.1"
+    assert manifest["version"] == "0.1.2"
+    # Claude Code and Codex load .mcp.json from the plugin root; naming it in the manifest trips the
+    # Claude plugin directory's settings-file check.
+    assert "mcpServers" not in manifest
 
 
 def test_marketplace_and_readme_list_the_plugin() -> None:
@@ -87,7 +89,7 @@ def test_skills_stay_on_the_public_surface() -> None:
         assert frontmatter["name"] == skill.parent.name
         assert 1 <= len(frontmatter["description"]) <= 1024
         assert "intel.fencer.dev" in text
-        assert "using-intel.md" in text
+        assert "../../shared/references/using-intel.md" in text
         assert "Sources" in text
         assert frontmatter["allowed-tools"] == "Read"
 

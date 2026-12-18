@@ -18,8 +18,8 @@ plugins/<plugin>/
   .codex-plugin/plugin.json       # Codex plugin manifest (mirrors Claude manifest)
   README.md
   skills/<skill>/SKILL.md         # the portable artifact (open standard)
-  skills/<skill>/scripts/         # optional helpers (Python or TS)
-  .mcp.json                       # optional, registers MCP servers
+  skills/<skill>/references/      # optional docs the skill reads
+  .mcp.json                       # optional, registers MCP servers (loaded by default; don't name it)
 scripts/                          # repo-level dev tooling (NOT shipped in plugins)
 .github/workflows/                # CI: validate, lint, test-skills
 pyproject.toml                    # uv: dev deps only
@@ -78,58 +78,60 @@ The Claude plugin directory scans every file in a plugin, including prose. Keep 
 
 - **No images or fonts:** don't ship image or font files in a plugin, and don't set `icon`. The
   directory refuses image and font files it can't check, and Claude Code ignores `icon` at load
-  time. Upload the listing icon in the directory's Listing tab instead.
-  `scripts/validate_manifests.py` fails on any image or font under `plugins/`.
-- **Wording:** avoid the literal words `eval` and `uvx` in skill prose; the scanner reads them as
-  download-and-run. Say "run it as code" instead. A grep that needs to find `eval` can use `[e]val`.
-- **Credentials:** don't spell out a metadata-service IP or `#!/usr/bin/env` in examples. Describe
-  them instead.
+  time. The directory takes an icon file only the first time a plugin is saved or submitted, so
+  adding one later changes nothing. Upload the listing icon in the directory's Listing tab instead.
+  `scripts/validate_manifests.py` fails on any image or font under `plugins/`. The "No icon" and
+  "Unrecognized field" (the four listing URL fields) warnings are expected.
+- **No commands in plugin text:** the directory refuses a plugin when any file in it, README and
+  `plugin.json` included, has install steps, download or shell commands, package manager names,
+  variables, or names of settings or credentials files. It matches words, so harmless prose trips
+  it. `scripts/validate_manifests.py` enforces the list (`DIRECTORY_WORDING`):
+    - the words install, uninstall and download in any form (a `#install` anchor counts)
+    - `curl`, `wget`, `sudo`, `chmod`, `git clone`, `ln -s`, `command -v`, `go get`, and slash
+      commands such as `/plugin`
+    - shell-tagged code fences (`bash`, `sh`, `shell`, `zsh`, `console`)
+    - package manager names (`npm`, `pnpm`, `yarn`, `bun`, `pip`, `uv`, `cargo`, `gem`, `apt`,
+      `apk`, `brew`, `mise`, …), which also catches tool names like `pip-audit`
+    - a dollar sign before a name or brace, as in a shell variable
+    - settings and credentials file names (the MCP config file, `settings.json`, dotenv files,
+      `.npmrc`, `.netrc`, `credentials.json`)
+    - `eval`, `uvx`, `#!/usr/bin/env`, and the cloud metadata-service IP
 
-### Script portability
+    How to write around it:
+    - Describe what to check and how to read the result, not the command line. Skills keep
+      `allowed-tools: Read Grep Glob`, and the agent runs its own shell or web tool when it needs
+      one.
+    - Turn grep commands into Grep-tool instructions with the pattern in backticks. A pattern that
+      contains a banned word gets a bracket class: `[e]val`, `process\.en[v]`.
+    - Turn HTTP probes into request descriptions (method, path, headers, body, what each status
+      means), with placeholders such as `<target-url>`.
+    - Name languages, not package managers: "the JavaScript package manager's audit", "PyPA's Python
+      dependency auditor".
+    - Point at reference files by relative path in prose: "Read `../../shared/references/x.md`,
+      relative to this skill's directory." Claude Code gives the skill's base directory and Codex
+      gives the `SKILL.md` path.
+    - Put setup steps (marketplace commands, Codex links, MCP client config) in the repo-root
+      `README.md`, which is not part of any plugin, and link `README.md#setup` from the plugin.
+    - If a word truly can't go, add it to `APPEALS` in `scripts/validate_manifests.py` with the
+      reason, and use that reason in the directory appeal.
 
-Both Claude Code (`${CLAUDE_SKILL_DIR}`) and Codex (`${SKILL_DIR}`) inject the skill directory as an
-env var, but with different names. In `SKILL.md` shell snippets, use:
+### No scripts in directory-bound plugins
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-"$SKILL_DIR/scripts/refresh.py" "$@"
-```
-
-### Python helpers
-
-Single-file [PEP 723](https://peps.python.org/pep-0723/) scripts. The shebang invokes
-`uv run --script`, which resolves dependencies on first run:
-
-```python
-#!/usr/bin/env -S uv run --script
-# /// script
-# requires-python = ">=3.12"
-# dependencies = ["httpx", "pydantic>=2"]
-# ///
-"""What this script does."""
-...
-```
-
-Don't add a `pyproject.toml` per skill. The skill stays self-contained and copy-pasteable.
-
-### TypeScript helpers
-
-`bun run script.ts` runs `.ts` directly with no build step. Add a per-skill `package.json` only if
-the helper needs runtime npm deps; otherwise inline imports are enough.
+Plugins submitted to the Claude plugin directory ship Markdown only: no helper scripts and no shell
+snippets. A script's run line and shebang are exactly what the directory refuses. Write the steps as
+prose the agent can follow with its own tools.
 
 ### External CLIs
 
-If a skill drives an external CLI (`fencer`, `gh`, `terraform`, etc.), **check before invoking** and
-tell the user how to install if it's missing:
+If a skill depends on an external CLI (`fencer`, `gh`, `terraform`, etc.), tell the agent to check
+that it is available before use and, if it is missing, to tell the user what it does and link its
+project page. Don't spell out a setup command. The Fencer Go CLI is not bundled in this repo.
 
-```bash
-if ! command -v <tool> >/dev/null; then
-  echo "<tool> not found. Install: <project's documented install command>" >&2
-  exit 1
-fi
-```
+### MCP servers
 
-The Fencer Go CLI is not bundled in this repo — users install it separately.
+Register servers in `.mcp.json` at the plugin root. Claude Code loads that file by default, so the
+manifest doesn't point at it and no plugin text names it. Setup for clients that need it by hand
+(Codex, other MCP clients) goes in the repo-root `README.md`.
 
 ## Local validation
 

@@ -5,13 +5,13 @@ receivers).
 
 GitHub has two distinct integration models:
 
-- **GitHub Apps** — installed per-org/repo, get an installation token per install, expire after ~1
-  hour. Preferred model.
+- **GitHub Apps** — added per-org/repo; each org/repo grant gets its own App access token, which
+  expires after ~1 hour. Preferred model.
 - **OAuth Apps** — act as a user, long-lived user token. Less granular permissions.
 
 The threat model differs:
 
-- GitHub Apps: installation tokens are short-lived but the App's _private key_ is the master
+- GitHub Apps: per-org App access tokens are short-lived but the App's _private key_ is the master
   credential.
 - OAuth Apps: the user token IS the credential. If leaked, the attacker is that user.
 
@@ -19,8 +19,8 @@ The threat model differs:
 
 **Before flagging a GitHub receiver, ask yourself**: which secret is being HMAC'd? GitHub Apps have
 _two_ per-App secrets — the **webhook secret** (for signature verification) and the **private key**
-(.pem, for JWT signing to mint installation tokens). Using the private key for HMAC verification
-doesn't work and indicates the developer doesn't understand the model.
+(.pem, for JWT signing to mint per-org App access tokens). Using the private key for HMAC
+verification doesn't work and indicates the developer doesn't understand the model.
 
 **NEVER use the App private key for webhook HMAC verification.** They're separate credentials with
 separate purposes. If `crypto.createHmac("sha256", privateKey, ...)` appears in a webhook handler,
@@ -50,7 +50,7 @@ Probot handles all of this — verify the receiver isn't bypassed by an unguarde
 ## App private key
 
 The App private key is the keys to the kingdom for a GitHub App. It signs JWTs that are exchanged
-for installation tokens.
+for per-org App access tokens.
 
 Flag:
 
@@ -65,8 +65,8 @@ Flag:
 GitHub App permissions are granular: `contents:write`, `issues:write`, `pull_requests:write`,
 `actions:write`, `secrets:write`, `administration:write`, etc.
 
-Each permission is one of `read` or `write` (and some have `admin`). Review the App manifest or
-installation URL.
+Each permission is one of `read` or `write` (and some have `admin`). Review the App manifest or the
+URL that adds the App to an org/repo.
 
 Flag:
 
@@ -80,13 +80,13 @@ Flag:
 A bot that only comments on PRs needs `pull_requests:write` + `issues:write`. Anything more should
 be justified.
 
-## Installation token handling
+## App access token handling
 
-Installation tokens are short-lived (~1h) — refresh logic must be present. Patterns to flag:
+Per-org App access tokens are short-lived (~1h) — refresh logic must be present. Patterns to flag:
 
-- Installation tokens cached without expiry tracking → first request after expiry fails. **Low**
+- App access tokens cached without expiry tracking → first request after expiry fails. **Low**
   (correctness, not security, but flag).
-- Installation tokens written to a database column in plain text. **Medium** (they're short-lived so
+- App access tokens written to a database column in plain text. **Medium** (they're short-lived so
   blast radius is bounded, but they enable impersonation while alive).
 - Token refresh on EVERY request (re-signs the JWT, re-requests the token, every time): wastes rate
   limit but isn't a security issue.
@@ -118,5 +118,6 @@ Flag:
 
 - PR/issue body content rendered in HTML emails sent by the bot without escaping. **Medium**
   (cross-site scripting in the email client; depends on client).
-- PR title interpolated into a shell command (e.g., `git commit -m "$title"`). **Critical** (RCE).
+- PR title interpolated into a shell command (e.g., a `git commit -m` whose message string embeds
+  the title). **Critical** (RCE).
 - Authorization based on mutable fields (`sender.login` rather than `sender.id`). **High**.

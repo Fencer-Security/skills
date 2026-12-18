@@ -26,27 +26,26 @@ Call those tools. A client may prefix the names (for example `mcp__fencer-intel_
 prefixed tool this session actually exposes. Omit arguments you are not setting. `limit` is an
 integer (`search` 1 to 50, `list_feed` 1 to 100). `kev` and `exploited` are booleans. `severity` is
 `critical`, `high`, `medium`, `low`, or `none`. `type` is `cve`, `ghsa`, or `osv`. Lists may be
-arrays. Unknown arguments are errors. Do not call the authenticated app API or the admin API.
+arrays. Unknown arguments are errors. The tool's input schema lists the legal values of `tech` and
+`ecosystem`; read them there rather than guessing. Do not call the authenticated app API or the
+admin API.
 
 `published` on `search` is a publish-date window: `2024`, `2024-05`, `2024-01-01..2024-03-31`,
 `>=2024-01-01`, `<2024-01-01`, or `30d`. `filter` on `list_feed` is only `critical` or `kev`.
 `critical` means in CISA KEV, or CISA SSVC exploitation `active`, or CVSS 9+ in a listed technology
 (WordPress plugins and themes excepted; WordPress itself counts), or CVSS 7+ with EPSS >= 0.1.
 
-Ecosystems: `npm`, `pypi`, `go`, `maven`, `crates.io`, `packagist`, `rubygems`, `hex`, `nuget`,
-`github-actions`, `pub`, `swift`, `hackage`, `ghc`, `cran`, `opam`, `julia`, `bitnami`.
-
 `check_stack` reads a lockfile or SBOM (`lockfile` plus `filename`) or exact versions (`packages`:
 `ecosystem`, `name`, `version`). The text is sent to https://intel.fencer.dev. The call does not
 store a report. Say that once before the first `check_stack` call. A file read from the workspace is
-sent only when the user asked for this lookup. `POST /api/v1/stack` does store a public unlisted
-report. Do not POST a lockfile or SBOM there unless the user explicitly wants that public report.
+sent only when the user asked for this lookup. The site can also store a public unlisted stack
+report; never create one unless the user explicitly asks for it.
 
 ## If the MCP tools are not available
 
-Stop and tell the user how to connect the server (see the plugin README). Then, only if they still
-want the lookup in this session, GET the public JSON API with WebFetch. The host is
-`intel.fencer.dev` and nothing else:
+Stop and tell the user the `fencer-intel` server is not connected, and point them at the setup notes
+in https://github.com/Fencer-Security/skills#setup. Then, only if they still want the lookup in this
+session, GET the public JSON API with WebFetch. The host is `intel.fencer.dev` and nothing else:
 
 - `GET https://intel.fencer.dev/api/v1/entries/<id>` — one entry. Follow redirects; aliases move to
   the canonical id.
@@ -57,8 +56,8 @@ A 400 body is `{"error": "..."}`. Pass the message back. Do not retry with extra
 send the request to any other host.
 
 There is no public GET that checks a lockfile. Without `check_stack`, say exact version matching is
-unavailable until the MCP server is connected. Do not POST the file to create a stored report unless
-the user asks for one.
+unavailable until the MCP server is connected. Do not create a stored report unless the user asks
+for one.
 
 ## Do not invent data
 
@@ -97,8 +96,8 @@ Amazon Linux, Oracle Linux, Wolfi, Chainguard, Chainguard Libraries, Echo, Minim
 OS, Red Hat Hummingbird, SecureOS.
 
 Public OS matching covers Debian, Ubuntu, Red Hat, SUSE, openSUSE, AlmaLinux, Rocky Linux, Alpine,
-Azure Linux, and Arch Linux, and only from an SBOM passed to `check_stack` (deb, apk, rpm, and Arch
-alpm package URLs). A release with no advisories on file comes back unchecked. Do not guess.
+Azure Linux, and Arch Linux, and only for the OS packages inside an SBOM passed to `check_stack`. A
+release with no advisories on file comes back unchecked. Do not guess.
 
 Nuclei templates and GitHub proof-of-concept repositories are not in the public feed. Do not add
 them.

@@ -11,12 +11,9 @@ SOC 2 review skills — vendor diligence and self-review readiness assessments. 
 - Not a substitute for a full vendor risk management program — it's a focused diligence pass on a single artifact.
 - Not legal or audit advice. The output is a structured opinion, not a determination of compliance with any framework.
 
-## Install
+## Setup
 
-```
-/plugin marketplace add https://github.com/Fencer-Security/skills
-/plugin install fencer-compliance@fencer
-```
+Setup for Claude Code and Codex is in the [repository README](https://github.com/Fencer-Security/skills#setup).
 
 ## License
 

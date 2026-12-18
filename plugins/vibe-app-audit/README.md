@@ -21,8 +21,8 @@ need explicit consent.
 - **[`vibe-mobile-audit`](skills/vibe-mobile-audit/SKILL.md)** — Mobile apps (Expo, React
   Native, native iOS / Android). Secret storage (Keychain / Keystore vs AsyncStorage), network
   security (ATS, cert pinning), deep links and URL schemes, WebView / JS bridges, permissions,
-  backup-included data. Live: backend API probes + IPA/APK bundle inspection for embedded
-  secrets.
+  backup-included data. Live: backend API probes + iOS / Android app archive inspection for
+  embedded secrets.
 - **[`vibe-service-audit`](skills/vibe-service-audit/SKILL.md)** — Backend services, webhook
   handlers, ingestion jobs, internal APIs. Signature verification, OAuth / API key handling,
   idempotency, replay protection. Live: unsigned / tampered / replayed / malformed payloads.
@@ -63,12 +63,9 @@ reuse it across audits within the TTL.
 - Not a compliance audit. Doesn't map to SOC 2, ISO 27001, or any framework.
 - Not a code review. Code quality, performance, and architecture are out of scope.
 
-## Install
+## Setup
 
-```
-/plugin marketplace add https://github.com/Fencer-Security/skills
-/plugin install vibe-app-audit@fencer
-```
+Setup for Claude Code and Codex is in the [repository README](https://github.com/Fencer-Security/skills#setup).
 
 ## License
 

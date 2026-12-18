@@ -1,6 +1,6 @@
 ---
 name: vibe-mobile-audit
-description: Audit a vibe-coded mobile app (Expo, React Native, native iOS / Android, occasionally Flutter) and produce a severity-tagged markdown report. Use when the user wants to security-review a mobile app — "audit my Expo app," "review my React Native app," "is this iOS app safe," "check my Android app." Covers secret storage (Keychain/Keystore vs UserDefaults/SharedPreferences/AsyncStorage), network security (ATS, NetworkSecurityConfig, cert pinning), deep links / URL schemes / intent filters, WebView and JS bridges, permissions, and backup-included data, on top of the shared baseline. Runs safe live probes against the backend API and inspects built IPA/APK for embedded secrets.
+description: Audit a vibe-coded mobile app (Expo, React Native, native iOS / Android, occasionally Flutter) and produce a severity-tagged markdown report. Use when the user wants to security-review a mobile app — "audit my Expo app," "review my React Native app," "is this iOS app safe," "check my Android app." Covers secret storage (Keychain/Keystore vs UserDefaults/SharedPreferences/AsyncStorage), network security (ATS, NetworkSecurityConfig, cert pinning), deep links / URL schemes / intent filters, WebView and JS bridges, permissions, and backup-included data, on top of the shared baseline. Runs safe live probes against the backend API and inspects a built IPA or Android app archive for embedded secrets.
 allowed-tools: Read Grep Glob
 ---
 
@@ -35,63 +35,49 @@ caveat).
 
 - A path to a local repo (the working directory by default).
 - Optionally, the **backend API base URL** — for live probes against the API the app calls.
-- Optionally, a path to a **built IPA / APK** — for embedded-secret inspection.
+- Optionally, a path to a **built IPA / Android app archive** — for embedded-secret inspection.
 
 Ask for these at the start. Missing → skip the relevant live tests and record the gap.
 
 ## Workflow
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-SHARED_DIR="$SKILL_DIR/../../shared"
-# Always reads:
-#   $SHARED_DIR/references/baseline.md
-#   $SHARED_DIR/references/live-tests-baseline.md
-#   $SHARED_DIR/references/report-template.md
-# Conditionally (per platform):
-#   $SKILL_DIR/references/ios.md
-#   $SKILL_DIR/references/android.md
-#   $SKILL_DIR/references/react-native-expo.md
-#   $SKILL_DIR/references/live-tests.md  (if backend URL or IPA/APK provided)
-```
+Read these files, relative to this skill's directory:
+
+- Always: `../../shared/references/baseline.md`, `../../shared/references/live-tests-baseline.md`
+  and `../../shared/references/report-template.md`.
+- Conditionally, per platform detected (see below): `references/ios.md`, `references/android.md`,
+  `references/react-native-expo.md`.
+- `references/live-tests.md` if a backend URL or a built IPA / Android app archive was provided.
 
 1. **Detect the platform** (~30s — see below).
 2. **Ask for the backend URL and any built artifact path.**
-3. **Run the baseline** (`$SHARED_DIR/references/baseline.md`, checks A–D).
+3. **Run the baseline** (`../../shared/references/baseline.md`, Checks A–D).
 4. **Run the category-specific static checks** (sections 1–7 below). Read the platform-specific
    reference(s).
-5. **Run live tests** if a target was provided. Read `$SHARED_DIR/references/live-tests-baseline.md`
-   then `$SKILL_DIR/references/live-tests.md`.
-6. **Render the report** using `$SHARED_DIR/references/report-template.md`.
+5. **Run live tests** if a target was provided. Read `../../shared/references/live-tests-baseline.md`
+   then `references/live-tests.md`.
+6. **Render the report** using `../../shared/references/report-template.md`.
 
 ### Detect the platform
 
-```bash
-# React Native / Expo
-grep -hE '"(react-native|expo|@react-native|@expo)"' package.json 2>/dev/null
-ls app.json app.config.js app.config.ts expo.json 2>/dev/null
-
-# Native iOS
-find . -maxdepth 4 -name "*.xcodeproj" -o -name "*.xcworkspace" -o -name "Info.plist" 2>/dev/null | head -10
-find . -maxdepth 5 -name "Podfile" 2>/dev/null
-
-# Native Android
-find . -maxdepth 4 -name "AndroidManifest.xml" -o -name "build.gradle" -o -name "build.gradle.kts" 2>/dev/null | head -10
-
-# Flutter
-ls pubspec.yaml 2>/dev/null
-```
+- **React Native / Expo:** Grep `package.json` for `"(react-native|expo|@react-native|@expo)"`;
+  check the repo root for `app.json`, `app.config.js`, `app.config.ts`, `expo.json`.
+- **Native iOS:** Glob up to 4 directory levels deep for `*.xcodeproj`, `*.xcworkspace` and
+  `Info.plist` (first 10 hits); Glob up to 5 levels deep for `Podfile`.
+- **Native Android:** Glob up to 4 directory levels deep for `AndroidManifest.xml`, `build.gradle`
+  and `build.gradle.kts` (first 10 hits).
+- **Flutter:** `pubspec.yaml` at the repo root.
 
 **MANDATORY** — pick references based on detection and read each in full before proceeding.
 Do NOT load references for platforms not detected.
 
 - **Pure native iOS** (no `react-native` / `expo` in `package.json`) → **MANDATORY:
-  `$SKILL_DIR/references/ios.md`**. Do NOT load `android.md` or `react-native-expo.md`.
-- **Pure native Android** → **MANDATORY: `$SKILL_DIR/references/android.md`**. Do NOT load
+  `references/ios.md`**. Do NOT load `android.md` or `react-native-expo.md`.
+- **Pure native Android** → **MANDATORY: `references/android.md`**. Do NOT load
   `ios.md` or `react-native-expo.md`.
 - **React Native or Expo** → **MANDATORY: all three of
-  `$SKILL_DIR/references/react-native-expo.md`, `$SKILL_DIR/references/ios.md`,
-  `$SKILL_DIR/references/android.md`**. RN/Expo apps have both platform sub-projects.
+  `references/react-native-expo.md`, `references/ios.md`,
+  `references/android.md`**. RN/Expo apps have both platform sub-projects.
 - **Flutter** → no dedicated reference yet; apply general principles. Do NOT load any reference.
   Note Flutter-specific coverage as a gap in the report.
 
@@ -112,20 +98,15 @@ preferences are not findings.
 | Android      | `SharedPreferences`, plain files in `getFilesDir()` | `EncryptedSharedPreferences`, `Keystore`                 |
 | React Native | `AsyncStorage`                                      | `react-native-keychain`, `expo-secure-store`             |
 
-```bash
-# React Native
-grep -rE "(AsyncStorage|@react-native-async-storage)" --include="*.{ts,tsx,js,jsx}" . | head -20
-grep -rE "(react-native-keychain|expo-secure-store)" --include="*.{ts,tsx,js,jsx}" . | head -10
+Use the Grep tool across the repo:
 
-# iOS
-grep -rE "UserDefaults\.(standard|init)" --include="*.{swift,m}" . | head -20
-grep -rE "(KeychainAccess|SecItemAdd|kSec)" --include="*.{swift,m}" . | head -10
-
-# Android
-grep -rE "(SharedPreferences|getDefaultSharedPreferences|getSharedPreferences)" \
-  --include="*.{kt,java}" . | head -20
-grep -rE "(EncryptedSharedPreferences|KeyStore|MasterKey)" --include="*.{kt,java}" . | head -10
-```
+- **React Native**, in `*.{ts,tsx,js,jsx}`: `(AsyncStorage|@react-native-async-storage)` (first 20
+  hits); `(react-native-keychain|expo-secure-store)` (first 10).
+- **iOS**, in `*.{swift,m}`: `UserDefaults\.(standard|init)` (first 20);
+  `(KeychainAccess|SecItemAdd|kSec)` (first 10).
+- **Android**, in `*.{kt,java}`:
+  `(SharedPreferences|getDefaultSharedPreferences|getSharedPreferences)` (first 20);
+  `(EncryptedSharedPreferences|KeyStore|MasterKey)` (first 10).
 
 **Severity:**
 
@@ -148,13 +129,11 @@ and warrants severity. No opt-out, no finding.
 
 **Find the platform config:**
 
-```bash
-ls app.json app.config.js ios/<project>/Info.plist android/app/src/main/res/xml 2>/dev/null
-
-grep -hE '"(react-native-ssl-pinning|@trust-pkg/.*pinning)"' package.json 2>/dev/null
-grep -rE "(URLSessionPinningDelegate|TrustKit|CertificatePinner)" \
-  --include="*.{swift,m,kt,java}" . | head -10
-```
+- Check which of these exist: `app.json`, `app.config.js`, `ios/<project>/Info.plist`,
+  `android/app/src/main/res/xml/`.
+- Grep `package.json` for `"(react-native-ssl-pinning|@trust-pkg/.*pinning)"`.
+- Grep `*.{swift,m,kt,java}` for `(URLSessionPinningDelegate|TrustKit|CertificatePinner)` (first 10
+  hits).
 
 iOS: read the App Transport Security block in `Info.plist`. Android: read
 `network_security_config.xml` if present (referenced by `<application>` in
@@ -181,20 +160,14 @@ URL parameters? If the handler treats `?userId=42` as proof of identity, the use
 impersonated. If it treats it as a hint and re-verifies against the authenticated session, the
 parameter is harmless.
 
-```bash
-# iOS — URL schemes registered in Info.plist
-grep -A5 "CFBundleURLSchemes" ios/<project>/Info.plist app.json 2>/dev/null
-
-# Universal Links — apple-app-site-association
-find . -name "apple-app-site-association" -o -name "assetlinks.json" 2>/dev/null
-
-# Android intent filters
-grep -A20 "<intent-filter" android/app/src/main/AndroidManifest.xml 2>/dev/null
-
-# Expo / React Native deep link handling
-grep -rE "(Linking\.(addEventListener|getInitialURL)|useURL|expo-linking)" \
-  --include="*.{ts,tsx,js,jsx}" . | head -20
-```
+- **iOS URL schemes registered in `Info.plist`:** Grep `ios/<project>/Info.plist` and `app.json`
+  for `CFBundleURLSchemes`, with 5 lines of context after each hit.
+- **Universal Links / App Links:** Glob for files named `apple-app-site-association` or
+  `assetlinks.json` anywhere in the repo.
+- **Android intent filters:** Grep `android/app/src/main/AndroidManifest.xml` for `<intent-filter`,
+  with 20 lines of context after each hit.
+- **Expo / React Native deep link handling:** Grep `*.{ts,tsx,js,jsx}` for
+  `(Linking\.(addEventListener|getInitialURL)|useURL|expo-linking)` (first 20 hits).
 
 Flag:
 
@@ -229,18 +202,12 @@ A WebView with a JS-to-native bridge is a category of RCE if untrusted content c
 
 **Find the surface:**
 
-```bash
-# React Native
-grep -rE "(WebView|react-native-webview)" --include="*.{ts,tsx,js,jsx}" . | head -10
-grep -rE "(onMessage|injectedJavaScript|postMessage)" --include="*.{ts,tsx,js,jsx}" . | head -10
+Use the Grep tool (first 10 hits each):
 
-# iOS
-grep -rE "(WKWebView|UIWebView|addScriptMessageHandler|evaluateJavaScript)" \
-  --include="*.{swift,m}" . | head -10
-
-# Android
-grep -rE "(WebView|addJavascriptInterface|setJavaScriptEnabled)" --include="*.{kt,java}" . | head -10
-```
+- **React Native**, in `*.{ts,tsx,js,jsx}`: `(WebView|react-native-webview)`;
+  `(onMessage|injectedJavaScript|postMessage)`.
+- **iOS**, in `*.{swift,m}`: `(WKWebView|UIWebView|addScriptMessageHandler|evaluateJavaScript)`.
+- **Android**, in `*.{kt,java}`: `(WebView|addJavascriptInterface|setJavaScriptEnabled)`.
 
 ## 5 — Permissions
 
@@ -264,14 +231,12 @@ severity case.
 
 **Find the surface:**
 
-```bash
-# iOS — Info.plist usage descriptions
-grep -E "NS.*UsageDescription" ios/<project>/Info.plist app.json 2>/dev/null
-# Android — manifest permissions
-grep -A1 "<uses-permission" android/app/src/main/AndroidManifest.xml 2>/dev/null
-# Expo — app.json permissions section
-grep -A20 "permissions" app.json app.config.js 2>/dev/null
-```
+- **iOS usage descriptions:** Grep `ios/<project>/Info.plist` and `app.json` for
+  `NS.*UsageDescription`.
+- **Android manifest permissions:** Grep `android/app/src/main/AndroidManifest.xml` for
+  `<uses-permission`, with 1 line of context after each hit.
+- **Expo permissions section:** Grep `app.json` and `app.config.js` for `permissions`, with 20 lines
+  of context after each hit.
 
 ## 6 — Backup and on-device exposure
 
@@ -294,11 +259,9 @@ backup goes.
 
 **Find the surface:**
 
-```bash
-grep "allowBackup" android/app/src/main/AndroidManifest.xml 2>/dev/null
-grep -rE "NSFileProtectionNone|FileProtectionType\.none" --include="*.{swift,m}" . | head -10
-grep -rE "(isExcludedFromBackup|NSURLIsExcludedFromBackupKey)" --include="*.{swift,m}" . | head -10
-```
+- Grep `android/app/src/main/AndroidManifest.xml` for `allowBackup`.
+- Grep `*.{swift,m}` for `NSFileProtectionNone|FileProtectionType\.none` (first 10 hits).
+- Grep `*.{swift,m}` for `(isExcludedFromBackup|NSURLIsExcludedFromBackupKey)` (first 10 hits).
 
 ## 7 — Backend API trust boundary
 
@@ -324,7 +287,7 @@ backend if one wasn't audited separately.
 
 ## Producing the report
 
-Read `$SHARED_DIR/references/report-template.md`. Save as
+Read `../../shared/references/report-template.md` (relative to this skill's directory). Save as
 `vibe-mobile-audit-<YYYY-MM-DD>-<HHMM>.md`. Tell the user the exact path.
 
 ## What this skill is NOT

@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -96,6 +97,67 @@ def find_assets(root: Path) -> list[str]:
     ]
 
 
+# The Claude plugin directory reads every file in a plugin, README and plugin.json included, and
+# refuses a plugin whose text has install steps, download or shell commands, package manager names,
+# variables such as a dollar-sign token, or names of settings and credentials files. It matches
+# words, so harmless prose trips it too. Keep plugin text free of these; setup steps live in the
+# repo-root README, which is not part of any plugin.
+DIRECTORY_WORDING: list[tuple[str, re.Pattern[str]]] = [
+    ("install or download step", re.compile(r"\b(?:un)?install\w*|\bdownload\w*", re.I)),
+    (
+        "shell command",
+        re.compile(
+            r"\b(?:curl|wget|sudo|chmod|git clone|ln -s|command -v|go get)\b"
+            r"|(?:^|(?<=[\s`'\"(]))/(?:plugin|reload-plugins|feed)\b",
+            re.I,
+        ),
+    ),
+    ("shell code block", re.compile(r"^\s*```(?:bash|sh|shell|zsh|console)\b", re.I)),
+    (
+        "package manager name",
+        re.compile(
+            r"\b(?:npm|npx|pnpm|yarn|bun|bunx|pip|pipx|uv|uvx|poetry|conda|cargo|gem|composer"
+            r"|nuget|apt|apt-get|apk|rpm|dnf|yum|brew|choco|scoop|winget|mise)\b",
+            re.I,
+        ),
+    ),
+    ("variable", re.compile(r"\$[A-Za-z_{]")),
+    (
+        "settings or credentials file name",
+        re.compile(
+            r"\.mcp\.json|\bsettings(?:\.local)?\.json|(?<!\w)\.env\b|\.npmrc|\.netrc"
+            r"|\bcredentials\.json",
+            re.I,
+        ),
+    ),
+    ("download-and-run wording", re.compile(r"\beval\b|#!/usr/bin/env|169\.254\.169\.254", re.I)),
+]
+
+# Hits we keep on purpose, as (path relative to the repo, matched text lowercased) -> the reason.
+# Each entry is the text of an appeal to the directory. Keep this empty when you can.
+APPEALS: dict[tuple[str, str], str] = {}
+
+
+def find_directory_wording(root: Path) -> list[str]:
+    errors: list[str] = []
+    for path in sorted(root.glob("plugins/**/*")):
+        if not path.is_file() or path.suffix.lower() in ASSET_SUFFIXES:
+            continue
+        rel = path.relative_to(root).as_posix()
+        text = path.read_text(errors="ignore")
+        for lineno, line in enumerate(text.splitlines(), 1):
+            for label, pattern in DIRECTORY_WORDING:
+                for match in pattern.finditer(line):
+                    word = match.group(0).strip().lower()
+                    if (rel, word) in APPEALS:
+                        continue
+                    errors.append(
+                        f"{rel}:{lineno}: {label} {match.group(0).strip()!r}; the plugin "
+                        "directory refuses this text. Describe it in prose instead."
+                    )
+    return errors
+
+
 def parse_skill_frontmatter(path: Path) -> dict:
     text = path.read_text()
     if not text.startswith("---\n"):
@@ -147,6 +209,7 @@ def main() -> int:
         errors += validate_skill(skill_md)
 
     errors += find_assets(REPO)
+    errors += find_directory_wording(REPO)
 
     if errors:
         for err in errors:

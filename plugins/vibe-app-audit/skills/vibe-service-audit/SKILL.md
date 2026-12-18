@@ -38,56 +38,43 @@ and note this in the report.
 
 ## Workflow
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-SHARED_DIR="$SKILL_DIR/../../shared"
-# Always reads:
-#   $SHARED_DIR/references/baseline.md
-#   $SHARED_DIR/references/live-tests-baseline.md
-#   $SHARED_DIR/references/report-template.md
-# Conditionally:
-#   $SKILL_DIR/references/webhook-verification.md  (if any webhook endpoint found)
-#   $SKILL_DIR/references/live-tests.md            (if a live target is provided)
-```
+Read these files, relative to this skill's directory:
+
+- Always: `../../shared/references/baseline.md`, `../../shared/references/live-tests-baseline.md`
+  and `../../shared/references/report-template.md`.
+- `references/webhook-verification.md` when any webhook endpoint is found.
+- `references/live-tests.md` when a live target is provided.
 
 1. **Detect the stack and runtime shape** (~30s — see below).
 2. **Ask for the live target** (webhook URL, API base URL). Record what the user gave you.
-3. **Run the baseline** (`$SHARED_DIR/references/baseline.md`, checks A–D).
+3. **Run the baseline** (`../../shared/references/baseline.md`, Checks A–D, with its missing-tool
+   protocol when a scanner isn't available).
 4. **Run the category-specific static checks** (sections 1–6 below).
-5. **Run live tests** if a target was provided. Read `$SHARED_DIR/references/live-tests-baseline.md`
-   then `$SKILL_DIR/references/live-tests.md`.
-6. **Render the report** using `$SHARED_DIR/references/report-template.md`.
+5. **Run live tests** if a target was provided. Read `../../shared/references/live-tests-baseline.md`
+   then `references/live-tests.md`.
+6. **Render the report** using `../../shared/references/report-template.md`.
 
 ### Detect the runtime shape
 
-```bash
-ls package.json pyproject.toml requirements.txt Gemfile go.mod 2>/dev/null
-[ -f package.json ] && head -50 package.json
-
-# Server frameworks
-grep -hE "(express|fastify|hono|koa|next|fastapi|flask|django|sanic)" \
-  package.json pyproject.toml requirements.txt 2>/dev/null
-
-# Webhook endpoints
-find . -path ./node_modules -prune -o \
-  \( -path "*/webhooks/*" -o -path "*/webhook/*" -o -name "*webhook*" \) \
-  -print | head -20
-
-# Scheduled jobs
-ls .github/workflows vercel.json fly.toml render.yaml 2>/dev/null
-grep -lE "schedule:|crons|cron:" .github/workflows/*.yml vercel.json 2>/dev/null
-
-# Outbound HTTP clients
-grep -hE "(axios|got|node-fetch|undici|requests|httpx|aiohttp)" \
-  package.json pyproject.toml requirements.txt 2>/dev/null
-```
+- **Project type:** Glob for `package.json`, `pyproject.toml`, `requirements.txt`, `Gemfile` and
+  `go.mod` at the repo root (some are expected to be absent); read the first ~50 lines of
+  `package.json` if present.
+- **Server frameworks:** Grep `package.json`, `pyproject.toml` and `requirements.txt` for
+  `(express|fastify|hono|koa|next|fastapi|flask|django|sanic)`.
+- **Webhook endpoints:** Glob outside `node_modules` for paths containing `/webhooks/` or
+  `/webhook/`, and any file whose name contains `webhook` (first ~20).
+- **Scheduled jobs:** check whether `.github/workflows/`, `vercel.json`, `fly.toml` and
+  `render.yaml` exist, then Grep `.github/workflows/*.yml` and `vercel.json` for
+  `schedule:|crons|cron:` (file names only).
+- **Outbound HTTP clients:** Grep `package.json`, `pyproject.toml` and `requirements.txt` for
+  `(axios|got|node-fetch|undici|requests|httpx|aiohttp)`.
 
 ## 1 — Webhook signature verification
 
 For every webhook endpoint, the handler MUST verify a signature header before reading the body.
 
 - **At least one webhook endpoint found** → **MANDATORY: read
-  `$SKILL_DIR/references/webhook-verification.md` in full before flagging anything in this
+  `references/webhook-verification.md` in full before flagging anything in this
   section.** Covers HMAC, JWS, and platform-specific patterns (Stripe, GitHub, Shopify, Square,
   Twilio).
 - **No webhook endpoint found** (pure ingestion / scheduled-job service) → Do NOT load
@@ -125,11 +112,11 @@ access. Severity tracks scope, not just exposure.
 
 **Find the surface**:
 
-```bash
-grep -rE "process\.env\.|os\.environ\." --include="*.{ts,js,py}" . | head -30
-grep -rE "(writeFile|fs\.write|open\(.*['\"]w)" --include="*.{ts,js,py}" . | grep -iE "token|key|secret" | head -10
-grep -rE "refresh_token|refreshToken" --include="*.{ts,js,py}" . | head -10
-```
+- Grep for `process[.]env[.]|os[.]environ[.]` in `*.ts`, `*.js`, `*.py` files (first ~30 hits) to see
+  where credentials are read from.
+- Grep for `(writeFile|fs\.write|open\(.*['"]w)` in `*.ts`, `*.js`, `*.py` files, and keep only the
+  matching lines that also match `token|key|secret` (case-insensitive; first ~10).
+- Grep for `refresh_token|refreshToken` in `*.ts`, `*.js`, `*.py` files (first ~10).
 
 ## 3 — Outbound calls
 
@@ -148,12 +135,12 @@ broken" — it's "the secret you're sending is now public to anyone in the middl
 
 **Find the surface:**
 
-```bash
-grep -rE "(rejectUnauthorized: false|verify=False|ssl=False|InsecureSkipVerify)" \
-  --include="*.{ts,js,py,go}" . | head -10
-
-grep -rE "http://(?!localhost|127\.)" --include="*.{ts,js,py,env*}" . | head -10
-```
+- Grep for `(rejectUnauthorized: false|verify=False|ssl=False|InsecureSkipVerify)` in `*.ts`,
+  `*.js`, `*.py`, `*.go` files (first ~10).
+- Grep for `http://(?!localhost|127\.)` in `*.ts`, `*.js`, `*.py` files and in dotenv files (the
+  base file and its `.local` / `.production` variants, i.e. files whose name starts with a dot
+  followed by `env`); first ~10. The pattern uses a lookahead: if the Grep tool rejects it, Grep
+  for `http://` and drop the matches pointing at `localhost` or `127.x`.
 
 ## 4 — Data egress
 
@@ -172,11 +159,9 @@ data in a customer-facing email is **Critical**.
 
 **Find the surface:**
 
-```bash
-grep -rE "(console\.log|logger\.(info|debug)|print\().*\b(body|payload|data|request|response)\b" \
-  --include="*.{ts,js,py}" . | head -20
-grep -rE "(email|phone|ssn|password|token|api_key)" --include="*.{ts,js,py}" . | head -20
-```
+- Grep for `(console\.log|logger\.(info|debug)|print\().*\b(body|payload|data|request|response)\b`
+  in `*.ts`, `*.js`, `*.py` files (first ~20).
+- Grep for `(email|phone|ssn|password|token|api_key)` in `*.ts`, `*.js`, `*.py` files (first ~20).
 
 ## 5 — Idempotency and replay safety
 
@@ -217,7 +202,7 @@ in the handler. Missing: **High**.
 
 ## Producing the report
 
-Read `$SHARED_DIR/references/report-template.md`. Save the report to the working directory as
+Read `../../shared/references/report-template.md`. Save the report to the working directory as
 `vibe-service-audit-<YYYY-MM-DD>-<HHMM>.md`. Tell the user the exact path.
 
 ## What this skill is NOT

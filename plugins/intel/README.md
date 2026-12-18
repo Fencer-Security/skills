@@ -19,53 +19,20 @@ from both.
   time window, optionally filtered to a stack. Ends with the public feed URL for keeping watch.
 
 There is no scheduled watcher in this repo. `intel-brief` prints the RSS URL that matches the
-brief. Slack can subscribe with `/feed subscribe <url>`.
+brief, and any RSS reader (Slack's RSS app included) can subscribe to it.
 
-## Install
+## Setup
 
-### Claude Code
-
-```
-/plugin marketplace add https://github.com/Fencer-Security/skills
-/plugin install fencer-intel@fencer
-/reload-plugins
-```
-
-The plugin's `.mcp.json` connects `fencer-intel` when the plugin is enabled.
-
-### Codex
-
-```bash
-git clone https://github.com/Fencer-Security/skills ~/src/fencer-skills
-ln -s ~/src/fencer-skills/plugins/intel ~/.codex/plugins/intel
-```
-
-The Codex manifest points `mcpServers` at `.mcp.json`. To add the server without the plugin:
-
-```bash
-codex mcp add fencer-intel --url https://intel.fencer.dev/mcp
-```
-
-### Other MCP clients
-
-```json
-{
-  "mcpServers": {
-    "fencer-intel": {
-      "type": "http",
-      "url": "https://intel.fencer.dev/mcp"
-    }
-  }
-}
-```
+Setup for Claude Code, Codex and other MCP clients is in the
+[repository README](https://github.com/Fencer-Security/skills#setup).
 
 ## What gets sent
 
 A dependency check sends the lockfile, SBOM, or package list to `https://intel.fencer.dev`. The
-MCP `check_stack` tool returns findings and does not store a public report. `POST /api/v1/stack`
-does store one; the skills do that only when you ask.
+MCP `check_stack` tool returns findings and does not store a public report. The site can also store
+a public report; the skills do that only when you ask.
 
-Installing the plugin connects the agent to `https://intel.fencer.dev/mcp` over HTTPS, with no API
+Enabling the plugin connects the agent to `https://intel.fencer.dev/mcp` over HTTPS, with no API
 key. That server defines the `fencer-intel` tools and writes the responses the skills quote. CI
 checks the tool names this plugin documents against a recorded `tools/list`. A running client uses
 the tools the server returns when it connects.

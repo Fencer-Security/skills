@@ -29,56 +29,42 @@ for the ambiguous case.
 
 ### Detection commands
 
-```bash
-# Top-level manifests
-ls package.json pyproject.toml requirements.txt Gemfile go.mod 2>/dev/null
+Use Glob, Grep and Read only. A file that doesn't exist is not an error; just move on. Skip
+`node_modules/` everywhere.
 
-# Package.json contents (deps are the strongest signal)
-[ -f package.json ] && head -100 package.json
-
-# Python deps
-[ -f pyproject.toml ] && head -100 pyproject.toml
-[ -f requirements.txt ] && cat requirements.txt
-
-# Frontend frameworks → webapp
-grep -hE '"(react|next|vite|svelte|solid-js|nuxt|astro|remix)"' package.json 2>/dev/null
-
-# Webapp UI directories
-ls app pages src/pages src/app components src/components 2>/dev/null
-
-# Mobile frameworks → mobile
-grep -hE '"(react-native|expo|@react-native|@expo)"' package.json 2>/dev/null
-find . -maxdepth 4 \( -name "*.xcodeproj" -o -name "Info.plist" -o -name "AndroidManifest.xml" -o -name "pubspec.yaml" \) 2>/dev/null | head -5
-
-# Chat-bot SDKs → bot
-grep -hE '"(@slack/bolt|@slack/web-api|discord\.js|discord\.py|@octokit/webhooks|botbuilder)"' \
-  package.json 2>/dev/null
-grep -hE "(slack_sdk|discord\.py|pygithub|aiogram|python-telegram-bot)" \
-  requirements.txt pyproject.toml 2>/dev/null
-
-# MCP / agent SDKs → mcp-agent
-grep -hE '"(@modelcontextprotocol/sdk|@anthropic-ai/claude-agent-sdk|langchain|langgraph|@anthropic-ai/sdk|openai)"' \
-  package.json 2>/dev/null
-grep -hE "(mcp|claude-agent-sdk|langchain|langgraph|anthropic|openai)" \
-  requirements.txt pyproject.toml 2>/dev/null
-
-# Webhook routes and route handlers → service (or bot, depending on what's at the endpoint)
-find . -path ./node_modules -prune -o \
-  \( -name "route.ts" -o -name "route.js" -o -path "*/webhooks/*" -o -path "*/api/*" \) \
-  -print 2>/dev/null | head -20
-
-# Scheduled jobs → service
-ls .github/workflows vercel.json fly.toml render.yaml 2>/dev/null
-grep -lE "schedule:|crons|cron:" .github/workflows/*.yml vercel.json 2>/dev/null
-
-# Single-file CLI scripts → script
-# Python with __main__
-grep -lE 'if __name__ == .__main__.' --include="*.py" -r . 2>/dev/null | head -5
-# Node with CLI parsing libs and no framework
-grep -hE '"(commander|yargs|meow|cac|clipanion)"' package.json 2>/dev/null
-# Bash scripts
-find . -maxdepth 3 -name "*.sh" -not -path "*/node_modules/*" 2>/dev/null | head -10
-```
+1. **Top-level manifests.** Glob the repo root for `package.json`, `pyproject.toml`,
+   `requirements.txt`, `Gemfile`, `go.mod`.
+2. **Package.json contents** (deps are the strongest signal). Read the first 100 lines of
+   `package.json` if present.
+3. **Python deps.** Read the first 100 lines of `pyproject.toml` and all of `requirements.txt`, if
+   present.
+4. **Frontend frameworks → webapp.** Grep `package.json` for
+   `"(react|next|vite|svelte|solid-js|nuxt|astro|remix)"`.
+5. **Webapp UI directories.** Glob for `app/`, `pages/`, `src/pages/`, `src/app/`, `components/`,
+   `src/components/`.
+6. **Mobile frameworks → mobile.** Grep `package.json` for `"(react-native|expo|@react-native|@expo)"`.
+   Glob up to four directories deep for `*.xcodeproj`, `Info.plist`, `AndroidManifest.xml`,
+   `pubspec.yaml`; the first 5 hits are enough.
+7. **Chat-bot SDKs → bot.** Grep `package.json` for
+   `"(@slack/bolt|@slack/web-api|discord\.js|discord\.py|@octokit/webhooks|botbuilder)"`, and
+   `requirements.txt` / `pyproject.toml` for
+   `(slack_sdk|discord\.py|pygithub|aiogram|python-telegram-bot)`.
+8. **MCP / agent SDKs → mcp-agent.** Grep `package.json` for
+   `"(@modelcontextprotocol/sdk|@anthropic-ai/claude-agent-sdk|langchain|langgraph|@anthropic-ai/sdk|openai)"`,
+   and `requirements.txt` / `pyproject.toml` for
+   `(mcp|claude-agent-sdk|langchain|langgraph|anthropic|openai)`.
+9. **Webhook routes and route handlers → service** (or bot, depending on what's at the endpoint).
+   Glob for `**/route.ts`, `**/route.js`, `**/webhooks/**`, `**/api/**`; the first 20 hits are
+   enough.
+10. **Scheduled jobs → service.** Glob for `.github/workflows/`, `vercel.json`, `fly.toml`,
+    `render.yaml`. Then list which of `.github/workflows/*.yml` and `vercel.json` match
+    `schedule:|crons|cron:`.
+11. **Single-file CLI scripts → script.**
+    - Python with `__main__`: list `*.py` files matching `if __name__ == .__main__.`; the first 5
+      are enough.
+    - Node with CLI parsing libs and no framework: Grep `package.json` for
+      `"(commander|yargs|meow|cac|clipanion)"`.
+    - Shell scripts: Glob for `*.sh` up to three directories deep; the first 10 are enough.
 
 ## Classification heuristics
 

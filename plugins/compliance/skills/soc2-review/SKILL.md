@@ -129,13 +129,9 @@ Read(file_path, pages: "31-50")   # controls + exceptions (Section IV)
 ... continue until Section IV is fully covered
 ```
 
-The reference docs live alongside this SKILL.md; resolve their absolute path so reads work in both Claude Code and Codex:
+The reference docs live in this skill's `references/` folder. Paths below are relative to this skill's directory, which works in both Claude Code and Codex.
 
-```bash
-SKILL_DIR="${CLAUDE_SKILL_DIR:-${SKILL_DIR}}"
-```
-
-If unfamiliar with SOC 2 report structure, section layout, or how to read exceptions, read `$SKILL_DIR/references/soc2-fundamentals.md` for a primer. **Do NOT load** `soc2-fundamentals.md` if you already know these things — it's a primer, not a required reference. **Do NOT load** `peer-cohort-heuristics.md` or `report-template.md` at this step — they're needed in Steps 3 and 5 respectively.
+If unfamiliar with SOC 2 report structure, section layout, or how to read exceptions, read `references/soc2-fundamentals.md` for a primer. **Do NOT load** `soc2-fundamentals.md` if you already know these things — it's a primer, not a required reference. **Do NOT load** `peer-cohort-heuristics.md` or `report-template.md` at this step — they're needed in Steps 3 and 5 respectively.
 
 ### Step 2: Extract structured findings
 
@@ -166,7 +162,7 @@ Pull the following from the report. Capture page references using the format `Se
 
 Two inputs feed the expectation bar:
 
-**MANDATORY — READ**: Load `$SKILL_DIR/references/peer-cohort-heuristics.md` before building the expectation profile. The stage-based expectations, industry adjustments, customer-base adjustments, and reviewer perspective overlay mapping table live there. Do NOT attempt to calibrate from memory. **Do NOT load** `report-template.md` or `soc2-fundamentals.md` at this step.
+**MANDATORY — READ**: Load `references/peer-cohort-heuristics.md` before building the expectation profile. The stage-based expectations, industry adjustments, customer-base adjustments, and reviewer perspective overlay mapping table live there. Do NOT attempt to calibrate from memory. **Do NOT load** `report-template.md` or `soc2-fundamentals.md` at this step.
 
 1. **Subject company profile** — from the company context blurb, using the stage/industry/customer-base heuristics in `peer-cohort-heuristics.md`. This is the baseline.
 
@@ -216,7 +212,7 @@ If any item above is absent from the report and expected for the company's stage
 
 ### Step 5: Generate the report
 
-**MANDATORY — READ**: Load `$SKILL_DIR/references/report-template.md` before generating the report. **Do NOT load** `peer-cohort-heuristics.md` again if already read in Step 3.
+**MANDATORY — READ**: Load `references/report-template.md` before generating the report. **Do NOT load** `peer-cohort-heuristics.md` again if already read in Step 3.
 
 The template supports two modes via `<!-- MODE -->` markers — use only the sections matching the active review mode plus `<!-- MODE: both -->` sections. The `<!-- MODE -->` markers themselves should not appear in the final output.
 

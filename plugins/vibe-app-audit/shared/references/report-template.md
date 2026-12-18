@@ -10,8 +10,8 @@ don't overwrite previous reports). `<category>` is one of `webapp`, `mobile`, `s
 
 **Date:** <YYYY-MM-DD> **Category:** <webapp | mobile | service | bot | script | mcp-agent>
 **Stack:** <e.g. Next.js 14 + Supabase, Expo + React Native, Express + Postgres, Slack Bolt + Node,
-Python uv script> **Live target:** <url | "stdio: <cmd>" | "http: <url>" | "not tested — no target
-provided">
+Python single-file script> **Live target:** <url | "stdio: <cmd>" | "http: <url>" | "not tested — no
+target provided">
 
 ## Summary
 
@@ -76,7 +76,7 @@ explicitly with file paths or resource IDs.>
 
 <Be honest about what wasn't checked. Examples:
 
-- "Static analysis skipped: opengrep/semgrep not installed."
+- "Static analysis skipped: opengrep/semgrep not available."
 - "Database access controls skipped: no recognized database backend detected."
 - "Live tests skipped: no deployed URL provided."
 - "Authorization audit limited: did not have access to query the running database, relied on

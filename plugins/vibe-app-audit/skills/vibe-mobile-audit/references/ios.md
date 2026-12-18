@@ -5,11 +5,11 @@ app is detected.
 
 ## Step 1 — Map the project
 
-```bash
-find . -maxdepth 4 -name "*.xcodeproj" -o -name "*.xcworkspace" | head -5
-find . -maxdepth 5 -name "Info.plist" | grep -v build | head -10
-find . -maxdepth 4 -name "Podfile" -o -name "Package.swift"
-```
+Use the Glob tool:
+
+- `*.xcodeproj` and `*.xcworkspace` up to 4 directory levels deep (first 5 hits).
+- `Info.plist` up to 5 levels deep, ignoring anything under a `build` directory (first 10).
+- `Podfile` and `Package.swift` up to 4 levels deep.
 
 The main `Info.plist` is in `ios/<ProjectName>/Info.plist` for React Native projects, or
 `<ProjectName>/Info.plist` for pure-native projects. Read it — it's where most of the platform
@@ -33,9 +33,7 @@ string. **Severity: Critical**.
 Tokens, passwords, biometric secrets, and any long-lived credential belong in the Keychain.
 `UserDefaults` is for non-sensitive preferences (theme, last-opened tab).
 
-```bash
-grep -rE "UserDefaults\.(standard|init)" --include="*.{swift,m}" .
-```
+Grep `*.{swift,m}` for `UserDefaults\.(standard|init)`.
 
 For each `UserDefaults` write, look at what's being stored. Flag any of:
 
@@ -44,11 +42,8 @@ For each `UserDefaults` write, look at what's being stored. Flag any of:
 - API key / secret stored similarly. **Medium–High** depending on what it unlocks.
 - PII (email, phone) — **Low** alone, **Medium** if combined with persistent identifiers.
 
-For Keychain usage, check the accessibility attribute:
-
-```bash
-grep -rE "(kSecAttrAccessible|accessGroup|accessible:)" --include="*.{swift,m}" .
-```
+For Keychain usage, check the accessibility attribute: Grep `*.{swift,m}` for
+`(kSecAttrAccessible|accessGroup|accessible:)`.
 
 - `kSecAttrAccessibleAlways` / `…AfterFirstUnlock`: items survive device-locked state. Fine for
   background-required tokens, suspect for high-value secrets.
@@ -83,9 +78,8 @@ vibe-coded apps shipped to production, this is **High**.
 
 ## Step 4 — URL schemes
 
-```bash
-grep -A5 "CFBundleURLSchemes" ios/<project>/Info.plist app.json
-```
+Grep `ios/<project>/Info.plist` and `app.json` for `CFBundleURLSchemes`, with 5 lines of context
+after each hit.
 
 For each scheme:
 
@@ -95,11 +89,8 @@ For each scheme:
   Links are platform-verified; URL schemes are not.
 
 For the URL handler (`application(_:open:options:)` or `SceneDelegate.scene(_:openURLContexts:)`),
-read the code:
-
-```bash
-grep -rE "(application\(_:open:|openURLContexts|onOpenURL)" --include="*.swift" . | head -10
-```
+read the code. Find it by Grepping `*.swift` for `(application\(_:open:|openURLContexts|onOpenURL)`
+(first 10 hits).
 
 Flag:
 
@@ -111,10 +102,10 @@ Flag:
 
 Modern apps use `WKWebView`. Old apps use `UIWebView` (deprecated, removed in iOS 12+).
 
-```bash
-grep -rE "(WKWebView|UIWebView)" --include="*.{swift,m}" .
-grep -rE "(addUserScript|addScriptMessageHandler|evaluateJavaScript)" --include="*.{swift,m}" .
-```
+Grep `*.{swift,m}` for:
+
+- `(WKWebView|UIWebView)`
+- `(addUserScript|addScriptMessageHandler|evaluateJavaScript)`
 
 Flag:
 
@@ -125,10 +116,7 @@ Flag:
 
 ## Step 6 — File protection
 
-```bash
-grep -rE "(FileProtectionType|NSFileProtection|setAttributes.*Protection)" \
-  --include="*.{swift,m}" .
-```
+Grep `*.{swift,m}` for `(FileProtectionType|NSFileProtection|setAttributes.*Protection)`.
 
 - `.complete` / `NSFileProtectionComplete`: file readable only when device unlocked.
 - `.completeUntilFirstUserAuthentication` / `NSFileProtectionCompleteUntilFirstUserAuthentication`:
@@ -137,9 +125,7 @@ grep -rE "(FileProtectionType|NSFileProtection|setAttributes.*Protection)" \
 
 ## Step 7 — Universal Links
 
-```bash
-find . -name "apple-app-site-association"
-```
+Glob for files named `apple-app-site-association` anywhere in the repo.
 
 If the app declares universal links (in `Associated Domains` entitlement) but no AASA file is
 published at the team's domain, the links won't be verified — another app could register them. Note
@@ -150,11 +136,7 @@ including admin/internal paths).
 
 ## Step 8 — Entitlements
 
-`<Project>.entitlements`:
-
-```bash
-find . -name "*.entitlements" | head -5
-```
+`<Project>.entitlements`: Glob for `*.entitlements` anywhere in the repo (first 5 hits).
 
 Flag:
 

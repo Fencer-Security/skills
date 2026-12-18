@@ -9,7 +9,7 @@ file defines the rules the skill follows. Each category skill brings its own pro
 At the start of every audit, ask the user once for the runtime target appropriate to the category:
 
 - **webapp**: deployed URL (e.g., `https://app.example.com`).
-- **mobile**: backend API base URL and/or path to a built `.ipa` / `.apk` artifact.
+- **mobile**: backend API base URL and/or path to a built iOS (`.ipa`) or Android app archive.
 - **service**: webhook URL or API base URL.
 - **bot**: bot endpoint URL (e.g., the Slack `events_url`).
 - **script**: command + safe-args invocation (the skill will run it in a tmpdir).
@@ -32,7 +32,7 @@ Every probe is classified as **safe** or **intrusive**.
 - Signature/authentication checks (sending unsigned/tampered/replayed requests to verify rejection —
   these do not exercise app code if the signature middleware works).
 - Malformed-but-not-malicious payloads (invalid JSON, missing fields, wrong types).
-- Header introspection (`curl -sI`).
+- Header introspection (a HEAD request, reading only the response headers).
 - Anonymous reads against documented public endpoints (e.g., the Supabase anon key against tables,
   which exists precisely to be exercised this way).
 
@@ -70,8 +70,8 @@ For MCP `stdio:` targets, the production guard is bypassed (stdio means local pr
 targets, apply the same rule as web targets.
 
 For script targets, the production guard applies if the script is invoked with a non-fixture
-argument that points at a real path under `$HOME` or anything outside the tmpdir. Sandbox first; ask
-before letting the script touch user data.
+argument that points at a real path under the user's home directory or anything outside the tmpdir.
+Sandbox first; ask before letting the script touch user data.
 
 ## 4 — Evidence shape
 
@@ -95,11 +95,11 @@ If cleanup fails, the report says so loudly.
 
 ## 6 — Missing tools
 
-Live probes may need CLIs that aren't on `PATH` (`openssl`, `node`, etc.). Apply the
-**install-and-continue protocol** from `$SHARED_DIR/references/baseline.md`: tell the user what's
-missing, show the canonical install command, ask before installing, and skip the affected probes
-(not the whole audit) on decline. Record skipped probes in the report's "Gaps in this audit"
-section.
+Live probes may need CLIs that aren't on `PATH` (`openssl`, `node`, etc.). Apply the **missing-tool
+protocol** from `baseline.md` (in this same `shared/references/` directory): tell the user what's
+missing and what it does, link the tool's project page, ask before setting it up, and skip the
+affected probes (not the whole audit) on decline. Record skipped probes in the report's "Gaps in
+this audit" section.
 
 ## 7 — What the skill must not do under any circumstance
 
