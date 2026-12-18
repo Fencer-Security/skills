@@ -1,6 +1,6 @@
 ---
 name: intel-brief
-description: Brief what is new on the public Fencer Intel feed over a time window — newly published or newly CISA KEV vulnerabilities, optionally filtered to a technology, ecosystem, vendor, or package, and on request new supply-chain malware campaigns and new vendor breaches. Use when the user asks what vulns dropped recently, what just entered KEV, what malware or breaches came out this week, or how to watch a stack for new ones. Cites https://intel.fencer.dev pages, gives the matching feed URL, and does not invent entries the lookup did not return.
+description: Brief what is new on the public Fencer Intel feed over a time window — newly published or newly CISA KEV vulnerabilities, optionally filtered to a technology, ecosystem, vendor, or package, and on request new supply-chain malware campaigns and new vendor breaches. Use when the user asks what vulns dropped recently, what just entered KEV, what malware or breaches came out this week, or how to watch a stack for new ones. Cites Fencer Intel pages, gives the matching feed, and does not invent entries the lookup did not return.
 allowed-tools: Read
 ---
 
@@ -95,14 +95,13 @@ If a section is empty, write "Fencer Intel returned no entries for this window."
 returned only daily roll-ups, say there were no named campaigns, then list the roll-ups. Do not
 borrow older, better-known items.
 
-**Keep watching.** Give the feed URL for each section that ran, with the same filters:
+**Keep watching.** Give the `feed` field for each section that ran. It carries the same filters:
 
-- vulnerabilities: `https://intel.fencer.dev/feed`, with `filter`, `tech`, `ecosystem` and `vendor`
-  as used (for example `https://intel.fencer.dev/feed?filter=kev&tech=nextjs`)
-- campaigns: `https://intel.fencer.dev/outages/feed?kind=supply_chain`
-- breaches: `https://intel.fencer.dev/outages/feed?kind=security_breach`
+- vulnerabilities: the `feed` from `list_feed`. If the section ran only `search`, call `list_feed`
+  once with the same `filter`, `tech`, `ecosystem` and `vendor` and `limit` 1, for its `feed`.
+- campaigns and breaches: the `feed` from that section's `list_incidents` call.
 
-Say they can subscribe to those URLs in any RSS reader. Do not create a stored stack report for a
+Say they can subscribe to those feeds in any RSS reader. Do not create a stored stack report for a
 watch.
 
 End with Sources: the Sources paragraph from `using-intel.md` when a vulnerability section ran, and

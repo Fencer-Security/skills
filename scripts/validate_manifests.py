@@ -158,6 +158,42 @@ def find_directory_wording(root: Path) -> list[str]:
     return errors
 
 
+# Plugins whose text holds no web address. The directory sends every changed file that holds one to
+# manual review ("Text changed in a plugin with commands"), so such a plugin cites the links its MCP
+# tools return instead. Add a plugin here when its next update clears its web addresses.
+WEB_ADDRESS_FREE = {"intel"}
+WEB_ADDRESS = re.compile(
+    r"https?://|\bwww\.|\bmailto:|\b[a-z0-9-]+(?:\.[a-z0-9-]+)*\.(?:dev|com|org|net|io|app|ai|co|gov|edu)\b",
+    re.I,
+)
+# README.md is for people and .mcp.json is configuration; the directory flagged neither. The listing
+# fields in plugin.json are read only by the directory.
+WEB_ADDRESS_FILES_EXEMPT = {"README.md", ".mcp.json"}
+LISTING_FIELDS = re.compile(r'^\s*"(?:privacyPolicyUrl|termsOfServiceUrl|supportUrl|documentationUrl)":')
+
+
+def find_web_addresses(root: Path) -> list[str]:
+    errors: list[str] = []
+    for plugin in sorted(WEB_ADDRESS_FREE):
+        base = root / "plugins" / plugin
+        for path in sorted(base.glob("**/*")):
+            if not path.is_file() or path.suffix.lower() in ASSET_SUFFIXES:
+                continue
+            if path.name in WEB_ADDRESS_FILES_EXEMPT:
+                continue
+            rel = path.relative_to(root).as_posix()
+            for lineno, line in enumerate(path.read_text(errors="ignore").splitlines(), 1):
+                if path.name == "plugin.json" and LISTING_FIELDS.match(line):
+                    continue
+                match = WEB_ADDRESS.search(line)
+                if match:
+                    errors.append(
+                        f"{rel}:{lineno}: web address {match.group(0)!r}; cite the link field a "
+                        "tool returns (url, page, feed) and name the site in words."
+                    )
+    return errors
+
+
 def parse_skill_frontmatter(path: Path) -> dict:
     text = path.read_text()
     if not text.startswith("---\n"):
@@ -210,6 +246,7 @@ def main() -> int:
 
     errors += find_assets(REPO)
     errors += find_directory_wording(REPO)
+    errors += find_web_addresses(REPO)
 
     if errors:
         for err in errors:

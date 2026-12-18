@@ -3,19 +3,18 @@
 Read this before calling the vulnerability server. It is the contract for every skill in this plugin
 that looks up a CVE, GHSA or OSV id, or checks dependencies.
 
-Fencer Intel (https://intel.fencer.dev) is a public feed. For vulnerabilities it merges the CVE
-List, GitHub advisories, maintainer repository advisories, OSV, NVD, CISA KEV, ENISA EUVD, FIRST
-EPSS, Exploit-DB, Metasploit, Anchore NVD corrections, public distro advisories, vendor CSAF
-advisories and VEX statements, and Wordfence Intelligence into one entry per vulnerability. No
-account and no API key.
+Fencer Intel is a public feed. For vulnerabilities it merges the CVE List, GitHub advisories,
+maintainer repository advisories, OSV, NVD, CISA KEV, ENISA EUVD, FIRST EPSS, Exploit-DB,
+Metasploit, Anchore NVD corrections, public distro advisories, vendor CSAF advisories and VEX
+statements, and Wordfence Intelligence into one entry per vulnerability. No account and no API key.
 
 The same server also tracks malware campaigns, vendor breaches and outages. Those tools have their
 own contract, `using-incidents.md`, in this same folder.
 
 ## MCP server
 
-Name: `fencer-intel`. URL: `https://intel.fencer.dev/mcp`. Transport: Streamable HTTP. No headers,
-no token. The plugin connects it; it does not ship a server of its own.
+Name: `fencer-intel`, the Fencer Intel MCP server. No headers, no token. The plugin connects it; it
+does not ship a server of its own.
 
 Vulnerability tools, and the arguments recorded from `tools/list` on 2026-12-18:
 
@@ -54,10 +53,9 @@ names, hostnames and anything else that identifies someone.
 
 `check_stack` reads a lockfile or SBOM (`lockfile` plus `filename`) or exact versions (`packages`,
 each with `ecosystem`, `name` and `version`). The tool description lists the lockfile formats it
-reads. The text is sent to https://intel.fencer.dev and the call does not store a report. Say that
-once before the first `check_stack` call. A file read from the workspace is sent only when the user
-asked for this lookup. Never create a stored public stack report unless the user explicitly asks for
-one.
+reads. The text is sent to Fencer Intel and the call does not store a report. Say that once before
+the first `check_stack` call. A file read from the workspace is sent only when the user asked for
+this lookup. Never create a stored public stack report unless the user explicitly asks for one.
 
 `report_feedback` sends a report to the Fencer Intel team about wrong data, a missing vulnerability
 or fix, or a tool that answered wrongly. Call it only when the user asks, or agrees after you
@@ -67,20 +65,9 @@ keep it for 365 days. Nobody replies. An error result means the report was not s
 
 ## If the MCP tools are not available
 
-Stop and tell the user the `fencer-intel` server is not connected, and point them at the setup notes
-in https://github.com/Fencer-Security/skills#setup. Then, only if they still want the lookup in this
-session, GET the public JSON API with WebFetch. The host is `intel.fencer.dev` and nothing else:
-
-- `GET https://intel.fencer.dev/api/v1/entries/<id>` — one entry. Follow redirects; aliases move to
-  the canonical id.
-- `GET https://intel.fencer.dev/api/v1/entries?filter=&tech=&ecosystem=&vendor=&limit=&cursor=&listed_since=&kev_added_since=`
-- `GET https://intel.fencer.dev/api/v1/search?q=&severity=&kev=&exploited=&tech=&ecosystem=&vendor=&package=&published=&listed_since=&kev_added_since=&type=&sort=&limit=&offset=`
-
-A 400 body is `{"error": "..."}`. Pass the message back. Do not retry with extra parameters. Do not
-send the request to any other host.
-
-There is no public GET that checks a lockfile. Without `check_stack`, say exact version matching is
-unavailable until the server is connected.
+Stop and tell the user the `fencer-intel` server is not connected, and that the setup notes are in
+the README of the Fencer skills repository on GitHub. Do not look the data up any other way: not on
+another site, and not from memory.
 
 ## Do not invent data
 
@@ -98,7 +85,7 @@ No matches means the feed found none. It does not mean the packages are safe.
 - `malicious` (from `check_stack`) — a version published as malware, from GitHub's malware
   advisories or OpenSSF's MAL- reports. Say so first, before any vulnerability. Tell the user to
   remove it and to treat machines and CI runners that pulled it as compromised. Keep each item's
-  `url` and `credit` with it. Link it to `https://intel.fencer.dev/malware/<id>`.
+  `url` and `credit` with it, and link its `page`, the advisory's page on Fencer Intel.
 - `unchecked` with reason `malware` — a malware advisory names the package with a range Intel cannot
   compare for that version. Say it may be malicious.
 - `maintainerAdvisory.unreviewed` or a finding `unreviewed: true` — GitHub has not reviewed the
@@ -137,11 +124,17 @@ them.
 
 ## Links
 
-Every vulnerability you name is a markdown link to its `url` field, or to
-`https://intel.fencer.dev/<id>` using the canonical `id` from the response. A malware advisory links
-to `https://intel.fencer.dev/malware/<id>`. Also link the feed when you tell the user how to keep
-watching: `https://intel.fencer.dev/feed` with the same `filter`, `tech`, `ecosystem`, and `vendor`
-values.
+Every result carries the link to cite. Never build a link from an id, and never write a web address
+that is not in a tool result.
+
+- A vulnerability you name is a markdown link to its `url` field. `search`, `list_feed` and
+  `get_vulnerability` give it on each entry, and `check_stack` on each finding.
+- A malicious package links to its `page`, with the advisory's own `url` beside it.
+- When you tell the user how to keep watching, give the `feed` field: `list_feed` returns the RSS
+  feed of the same `filter`, `tech`, `ecosystem` and `vendor`, and `check_stack` the feed of the
+  packages it checked.
+
+If a result has no link field, name the id without a link.
 
 ## Attribution
 
@@ -163,20 +156,10 @@ notice) verbatim next to the data they cover. Do not paraphrase them.
 - each `wordfence` record's `url` and `copyright` next to anything quoted from it
 
 `check_stack` does not return the distro `license` objects. When you show Ubuntu, Alpine, or Azure
-Linux fixes from a stack result, still attach the license line. Prefer `fixes.distros[].license`
-from `get_vulnerability` when you fetch that entry. If you do not have the object, use these lines,
-which are the ones the feed attaches:
-
-- Ubuntu (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/): Ubuntu security data ©
-  Canonical Ltd., from https://github.com/canonical/ubuntu-security-notices via OSV; changed:
-  normalised to fixed package versions per release.
-- Alpine (CC BY-SA 4.0, https://creativecommons.org/licenses/by-sa/4.0/): Alpine secdb © Alpine
-  Linux, from https://secdb.alpinelinux.org via OSV; changed: normalised to fixed package versions
-  per release.
-- Azure Linux (MIT, https://github.com/microsoft/AzureLinuxVulnerabilityData/blob/main/LICENSE):
-  Azure Linux vulnerability data, Copyright (c) Microsoft Corporation, from
-  https://github.com/microsoft/AzureLinuxVulnerabilityData via OSV, under the MIT licence; changed:
-  normalised to fixed package versions per release.
+Linux fixes from a stack result, call `get_vulnerability` for that entry and attach its
+`fixes.distros[].license` object to those fixes. If you cannot, name the licence (Ubuntu and Alpine:
+CC BY-SA 4.0, Azure Linux: MIT) and the copyright holder (Canonical Ltd., Alpine Linux, Microsoft
+Corporation), and say the fixes were normalised to fixed package versions per release.
 
 Mention Fencer's paid product only when the user asks about ongoing monitoring of their
 repositories. The feed attribution above is required either way.

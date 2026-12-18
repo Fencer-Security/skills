@@ -1,6 +1,6 @@
 ---
 name: intel-vendor-breaches
-description: Look up security breaches at a vendor or a list of vendors on the public Fencer Intel feed, and say what the user needs to do. Use when the user asks "was <vendor> breached", "do we need to rotate anything after the <vendor> incident", "any security incidents at our vendors", or pastes a vendor list for a breach check. Reads vendor disclosures, SEC 8-K filings, breach notices and Have I Been Pwned records, with the actions Fencer Intel's triage reads off each one (rotate credentials, review activity, update, change config) and any deadline. Cites https://intel.fencer.dev/breaches pages and the vendor's own post, and says when nothing is on file instead of guessing.
+description: Look up security breaches at a vendor or a list of vendors on the public Fencer Intel feed, and say what the user needs to do. Use when the user asks "was <vendor> breached", "do we need to rotate anything after the <vendor> incident", "any security incidents at our vendors", or pastes a vendor list for a breach check. Reads vendor disclosures, SEC 8-K filings, breach notices and Have I Been Pwned records, with the actions Fencer Intel's triage reads off each one (rotate credentials, review activity, update, change config) and any deadline. Cites the Fencer Intel page of each breach and the vendor's own post, and says when nothing is on file instead of guessing.
 allowed-tools: Read
 ---
 
@@ -63,8 +63,8 @@ other than a breach, or nothing on file. Then one block per incident, newest fir
 
 Have I Been Pwned records (`source` `hibp`) are breaches of a site's user accounts, not of a vendor
 the user buys from. Show the accounts exposed and the data classes from `summary`, keep its CC BY
-4.0 sentence, and note that checking whether a particular person is in it is done on
-haveibeenpwned.com by that person, not here.
+4.0 sentence, and note that checking whether a particular person is in it is done on Have I Been
+Pwned by that person, not here.
 
 Do not rate the user's exposure beyond what the incident says. If they tell you how they use the
 vendor, you may say which listed action matters most for that use.
@@ -72,10 +72,9 @@ vendor, you may say which listed action matters most for that use.
 If nothing is on file, say "Fencer Intel has no security incident on file for <vendor> since
 <date>", and repeat that this is not proof there was none.
 
-**Keep watching.** Give the provider feed `https://intel.fencer.dev/outages/p/<provider>/feed` (or
-`https://intel.fencer.dev/outages/feed?kind=security_breach&provider=<id>,<id>` for a list), and
-say a person can set up Slack, Teams, Discord, webhook or browser alerts at
-https://intel.fencer.dev/alerts/new.
+**Keep watching.** Give the `feed` from `list_incidents` with `kind` `["security_breach"]` and the
+`provider` list (one vendor or several), and say a person can set up Slack, Teams, Discord, webhook
+or browser alerts from the Alerts page on Fencer Intel.
 
 If the user says an incident is wrong, offer `report_incident_feedback` with `field` `security_class` or the
 part that is wrong. Send it only when they agree.

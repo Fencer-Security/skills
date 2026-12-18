@@ -1,6 +1,6 @@
 ---
 name: intel-vendor-status
-description: Check whether a cloud or SaaS vendor is down or degraded right now, and look up its recent outages, using the public Fencer Intel feed. Use when the user asks "is <vendor> down", "is it us or <vendor>", "what outages hit our vendors this week", "how reliable has <vendor> been", or asks about an incident in a cloud region. Reads vendors' public status pages, with open incidents, component states, 90-day uptime and median time to resolve, and the likely upstream cause of a vendor outage. Cites https://intel.fencer.dev/outages pages and says when nothing is reported instead of calling the vendor healthy.
+description: Check whether a cloud or SaaS vendor is down or degraded right now, and look up its recent outages, using the public Fencer Intel feed. Use when the user asks "is <vendor> down", "is it us or <vendor>", "what outages hit our vendors this week", "how reliable has <vendor> been", or asks about an incident in a cloud region. Reads vendors' public status pages, with open incidents, component states, 90-day uptime and median time to resolve, and the likely upstream cause of a vendor outage. Cites Fencer Intel's outage pages and says when nothing is reported instead of calling the vendor healthy.
 allowed-tools: Read
 ---
 
@@ -61,10 +61,9 @@ Run the history lookup as well only when the user asks what happened.
 If the incident is a security breach or a supply-chain compromise, say so and point to
 `intel-vendor-breaches` or `intel-check-malware`.
 
-**Keep watching.** Give the provider's `feed` from `get_provider_status` (or
-`https://intel.fencer.dev/outages/p/<provider>/feed`), the maintenance calendar
-`https://intel.fencer.dev/outages/p/<provider>/maintenance.ics` when the user cares about planned
-work, and say a person can set up alerts at https://intel.fencer.dev/alerts/new.
+**Keep watching.** Give the provider's `feed` from `get_provider_status`. When the user cares about
+planned work, say the provider's `page` links its maintenance calendar. Say a person can set up
+alerts from the Alerts page on Fencer Intel.
 
 If the user says an incident is wrong (a wrong status, time or upstream cause), offer
 `report_incident_feedback` with the matching `field`. Send it only when they agree.
