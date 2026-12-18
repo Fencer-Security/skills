@@ -41,3 +41,30 @@ def test_allows_urls_env_access_and_plain_prose(tmp_path: Path) -> None:
 
 def test_repository_plugins_are_clean() -> None:
     assert validate_manifests.find_directory_wording(ROOT) == []
+
+
+def test_flags_web_addresses_in_web_address_free_plugins(tmp_path: Path) -> None:
+    _write(
+        tmp_path,
+        "plugins/intel/skills/x/SKILL.md",
+        "Link https://intel.fencer.dev/<id>.\nSent to intel.fencer.dev.\nCite the `url` field.\n",
+    )
+    _write(
+        tmp_path,
+        "plugins/intel/.claude-plugin/plugin.json",
+        '{\n  "privacyPolicyUrl": "https://www.fencer.dev/privacy-policy",\n'
+        '  "homepage": "https://github.com/Fencer-Security/skills"\n}\n',
+    )
+    _write(tmp_path, "plugins/intel/README.md", "See https://intel.fencer.dev.\n")
+    _write(tmp_path, "plugins/intel/.mcp.json", '{"url": "https://intel.fencer.dev/mcp"}\n')
+    _write(tmp_path, "plugins/other/skills/x/SKILL.md", "See https://example.com.\n")
+    errors = validate_manifests.find_web_addresses(tmp_path)
+    assert [e.split(": web address")[0] for e in errors] == [
+        "plugins/intel/.claude-plugin/plugin.json:3",
+        "plugins/intel/skills/x/SKILL.md:1",
+        "plugins/intel/skills/x/SKILL.md:2",
+    ], errors
+
+
+def test_web_address_free_plugins_are_clean() -> None:
+    assert validate_manifests.find_web_addresses(ROOT) == []

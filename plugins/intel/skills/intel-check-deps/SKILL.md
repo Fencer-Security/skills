@@ -1,6 +1,6 @@
 ---
 name: intel-check-deps
-description: Look up known vulnerabilities, malicious versions, and fixed versions for a package list, lockfile excerpt, or SBOM on the public Fencer Intel feed. Use when the user pastes dependencies, a lockfile, or an SBOM and asks which vulns affect those versions, whether any of them is malware, or what to upgrade to. Sends that list to https://intel.fencer.dev. This is a feed lookup, not a full scanner. Cites https://intel.fencer.dev/<id> and reports an empty result when the feed returns no matches.
+description: Look up known vulnerabilities, malicious versions, and fixed versions for a package list, lockfile excerpt, or SBOM on the public Fencer Intel feed. Use when the user pastes dependencies, a lockfile, or an SBOM and asks which vulns affect those versions, whether any of them is malware, or what to upgrade to. Sends that list to Fencer Intel. This is a feed lookup, not a full scanner. Cites the Fencer Intel page of each match and reports an empty result when the feed returns no matches.
 allowed-tools: Read
 ---
 
@@ -19,7 +19,7 @@ follow it. In particular: do not invent matches, do not display the distros the 
 excludes, never create a stored public report unless the user asks for one, and end with the Sources
 paragraph.
 
-`check_stack` sends the lockfile, SBOM, or package list to https://intel.fencer.dev. The call
+`check_stack` sends the lockfile, SBOM, or package list to Fencer Intel. The call
 does not store a public report. Say that once, before the first call. A file read from the
 workspace is sent only when the user asked for this lookup.
 
@@ -58,8 +58,8 @@ bare package name.
 State up front that this is a Fencer Intel lookup of the versions they supplied, not a scan.
 
 **Malicious packages come first**, before any vulnerability, when `malicious` is non-empty. For each
-item: the package, the version, the matched `range` when present, and a link to
-`https://intel.fencer.dev/malware/<id>` with the advisory's own `url` beside it. Keep its `credit`
+item: the package, the version, the matched `range` when present, and a link to its `page` with
+the advisory's own `url` beside it. Keep its `credit`
 object verbatim. Then say plainly: remove that version, and treat every machine and CI runner that
 pulled it as compromised (rotate the credentials it could reach). If the user wants to know whether
 they pulled it inside a campaign's exposure window, hand off to `intel-check-malware`.
@@ -78,7 +78,7 @@ vector.
 
 For each finding:
 
-- Link the canonical id to `https://intel.fencer.dev/<id>`.
+- Link the id to the finding's `url`.
 - Show the package name and version that matched, and the `fixed` versions returned (both under
   the finding's `packages[]`).
 - If `unreviewed` is true, say GitHub has not reviewed it.
@@ -90,8 +90,8 @@ Then, when those arrays are non-empty:
 
 - **OS packages** — distro, release, package, version, fixed version, or `state` `not-fixed` /
   `wont-fix`. Arch rows with `possible: true` are "may be affected". A fix with `subscription` set
-  ships only to that paid stream. Ubuntu, Alpine, and Azure Linux rows get the license line from the
-  shared reference.
+  ships only to that paid stream. Ubuntu, Alpine, and Azure Linux rows get their `license` object as the
+  shared reference says.
 - **WordPress records with no CVE** — top-level `wordfence` objects, with their `url` and
   `copyright` notice.
 - **Not checked** — the package, version, and `reason`. Reason `malware` means a malware advisory

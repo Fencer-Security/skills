@@ -1,6 +1,6 @@
 ---
 name: intel-triage
-description: Triage a CVE, GHSA, or OSV id against the public Fencer Intel feed. Use when the user asks how severe a vulnerability is, whether it is in CISA KEV, what its EPSS score is, or which version fixes it. Pulls the record, KEV status, EPSS, severity, public exploits, and fixed versions, then gives a short priority. Cites https://intel.fencer.dev/<id> and says the feed has no entry instead of inventing one.
+description: Triage a CVE, GHSA, or OSV id against the public Fencer Intel feed. Use when the user asks how severe a vulnerability is, whether it is in CISA KEV, what its EPSS score is, or which version fixes it. Pulls the record, KEV status, EPSS, severity, public exploits, and fixed versions, then gives a short priority. Cites the entry's Fencer Intel page and says the feed has no entry instead of inventing one.
 allowed-tools: Read
 ---
 
@@ -12,9 +12,8 @@ Answer one question: given this id, what does Fencer Intel say, and how soon sho
 
 Read `../../shared/references/using-intel.md`, relative to this skill's directory, in full. Follow it
 for the tool arguments, the empty-result rule, distros that must not be displayed, and the Sources
-paragraph. If that file is not on disk, use only the `fencer-intel` MCP tools (or the public GET
-endpoints on intel.fencer.dev) and still end with the NVD sentence: "This product uses data from the
-NVD API but is not endorsed or certified by the NVD."
+paragraph. If that file is not on disk, use only the `fencer-intel` MCP tools and still end with the
+NVD sentence: "This product uses data from the NVD API but is not endorsed or certified by the NVD."
 
 ## Steps
 
@@ -43,15 +42,15 @@ Apply the first matching row. Use only fields from this lookup.
 
 Name the fixed versions from `fixes.versions`, `packages[].fixed`, and `fixes.distros`. If none of
 those are present, say the feed does not list a fix. When Ubuntu, Alpine, or Azure Linux fixes are
-shown, include the license line from the shared reference. The priority is a reading of these
+shown, include their `fixes.distros[].license` object. The priority is a reading of these
 fields, not a judgement of how exposed the user's own systems are.
 
 ## Answer
 
-Lead with the priority and the canonical link. Then the evidence, then Sources.
+Lead with the priority and the entry linked to its `url` field. Then the evidence, then Sources.
 
 ```markdown
-**<priority>** — [<id>](https://intel.fencer.dev/<id>)
+**<priority>** — [<id>](url)
 
 - Severity: <severity>, CVSS <score> — omit the score when the entry has none
 - CISA KEV: added <kev.added>, or "not in KEV". Quote `kev.action` when it is present.

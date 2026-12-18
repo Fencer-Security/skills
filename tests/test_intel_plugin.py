@@ -98,7 +98,7 @@ def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
     manifest = json.loads(claude)
     assert manifest["name"] == "fencer-intel"
     assert manifest["license"] == "Apache-2.0"
-    assert manifest["version"] == "0.2.0"
+    assert manifest["version"] == "0.2.1"
     # Claude Code loads .mcp.json from the plugin root; naming it in the manifest trips the
     # directory's settings-file check.
     assert "mcpServers" not in manifest
@@ -120,13 +120,15 @@ def test_skills_stay_on_the_public_surface() -> None:
         assert token not in blob, token
 
     reference = (REFERENCES / "using-intel.md").read_text()
-    assert "https://intel.fencer.dev/mcp" in reference
+    assert "`fencer-intel`" in reference
+    assert "Never build a link from an id" in reference
     assert "CC BY-SA 4.0" in reference
     assert "never retrieve or display" in reference.lower()
     assert SOURCES in reference
 
     incidents = (REFERENCES / "using-incidents.md").read_text()
-    assert "https://intel.fencer.dev/mcp" in incidents
+    assert "`fencer-intel`" in incidents
+    assert "Never build a link from an id" in incidents
     assert "outages/mcp" not in incidents
     assert "Have I Been Pwned (CC BY 4.0)" in incidents
     assert "OpenSSF Malicious Packages (Apache-2.0)" in incidents
@@ -141,7 +143,7 @@ def test_skills_stay_on_the_public_surface() -> None:
         assert frontmatter["name"] == skill.parent.name
         assert 1 <= len(frontmatter["description"]) <= 1024
         assert frontmatter["allowed-tools"] == "Read"
-        assert "intel.fencer.dev" in text
+        assert "Fencer Intel" in text
         assert "Sources" in text
         for ref in SKILLS[skill.parent.name]:
             assert f"../../shared/references/{ref}" in text, (skill.parent.name, ref)

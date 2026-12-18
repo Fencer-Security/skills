@@ -3,20 +3,20 @@
 Read this before calling the incident tools. It is the contract for every skill in this plugin that
 looks at supply-chain campaigns, vendor breaches or outages.
 
-Fencer Intel (https://intel.fencer.dev) reads the public status pages of hundreds of cloud and SaaS
-vendors, security disclosures (SEC 8-K filings, Have I Been Pwned, state breach lists, CISA, NCSC
-UK, CERT-EU, FBI IC3), and malicious-package reports (GitHub, OpenSSF, OSV). It merges them into one
-incident model: provider, kind, status, impact, times, affected components and regions, a timeline
-of updates, and a security verdict. No account and no API key.
+Fencer Intel reads the public status pages of hundreds of cloud and SaaS vendors, security
+disclosures (SEC 8-K filings, Have I Been Pwned, state breach lists, CISA, NCSC UK, CERT-EU, FBI
+IC3), and malicious-package reports (GitHub, OpenSSF, OSV). It merges them into one incident model:
+provider, kind, status, impact, times, affected components and regions, a timeline of updates, and a
+security verdict. No account and no API key.
 
 Vulnerability lookups use the same server with their own contract, `using-intel.md`, in this same
 folder.
 
 ## MCP server
 
-Name: `fencer-intel`. URL: `https://intel.fencer.dev/mcp`, the same server as the vulnerability
-tools. Transport: Streamable HTTP. No headers, no token. The incident tools have their own names; do
-not use the vulnerability tools `search`, `check_stack` or `report_feedback` for incidents.
+Name: `fencer-intel`, the same server as the vulnerability tools. No headers, no token. The incident
+tools have their own names; do not use the vulnerability tools `search`, `check_stack` or
+`report_feedback` for incidents.
 
 Incident tools, and the arguments recorded from `tools/list` on 2026-12-18. Each also takes the
 optional `context` string described in `using-intel.md`, under the same rules:
@@ -129,8 +129,8 @@ how the version went away (for example `unpublished`).
 The check covers JavaScript, Python, Ruby and Rust packages only. It does not match Go modules, the
 AUR, Linux distro packages, GitHub Actions, editor extensions, or software from vendor sites, even
 though Fencer Intel tracks campaigns there. It reads campaign versions only; for other malicious
-packages, use `check_stack` (see `using-intel.md`). Nothing is stored. The text is sent to
-https://intel.fencer.dev; say that once before the first call.
+packages, use `check_stack` (see `using-intel.md`). Nothing is stored. The text is sent to Fencer
+Intel; say that once before the first call.
 
 ## Privacy
 
@@ -143,21 +143,9 @@ https://intel.fencer.dev; say that once before the first call.
 
 ## If the MCP tools are not available
 
-Stop and tell the user the `fencer-intel` server is not connected, and point them at the setup notes
-in https://github.com/Fencer-Security/skills#setup. Then, only if they still want the lookup in this
-session, GET the public JSON API with WebFetch. The host is `intel.fencer.dev` and nothing else:
-
-- `GET https://intel.fencer.dev/outages/api/v1/incidents?provider=&category=&kind=&security=&filter=&region=&since=&limit=&cursor=`
-  (`filter` is `major`, `open` or `outages`)
-- `GET https://intel.fencer.dev/outages/api/v1/incidents/<id>`
-- `GET https://intel.fencer.dev/outages/api/v1/providers/<id>`
-- `GET https://intel.fencer.dev/outages/api/v1/search?q=&limit=`
-- `GET https://intel.fencer.dev/outages/api/v1/supply-chain` and
-  `GET https://intel.fencer.dev/outages/api/v1/supply-chain/<id>` (every malicious version of one
-  campaign, with its window)
-
-Errors are `{"error": "..."}` with a 4xx status. Pass the message back. There is no public GET for
-the campaign check; without `check_packages`, say the window check is unavailable.
+Stop and tell the user the `fencer-intel` server is not connected, and that the setup notes are in
+the README of the Fencer skills repository on GitHub. Do not look the data up any other way: not on
+another site, not in the news, and not from memory.
 
 ## Do not invent data
 
@@ -166,37 +154,32 @@ in this session. If a lookup returns nothing, say so. Do not fill the gap from m
 
 ## Links
 
-Link every incident you name to its `page` field (`https://intel.fencer.dev/breaches/i/<id>` for a
-breach, `https://intel.fencer.dev/malware/i/<id>` or
-`https://intel.fencer.dev/malware/campaigns/<id>` for a campaign,
-`https://intel.fencer.dev/outages/i/<id>` for everything else), and give the vendor's `url` beside
-it. Link a provider to `https://intel.fencer.dev/outages/p/<provider>`.
+Every result carries the link to cite. Never build a link from an id, and never write a web address
+that is not in a tool result.
 
-To keep watching, give the matching feed (RSS by default; `format=atom` or `format=json` for the
-others):
+- An incident you name links to its `page` field, with the vendor's own `url` beside it. A campaign
+  from `check_packages` links to its `page` in `campaigns`.
+- A provider links to the `page` from `get_provider_status`.
+- To keep watching, give a `feed` field (RSS). `get_provider_status` returns one provider's feed.
+  `list_incidents` returns the feed of the same filters, all but `since`: call it with
+  `kind: ["security_breach"]` for breaches, `kind: ["supply_chain"]` for supply-chain campaigns, or
+  a `provider` list with `major` for major incidents at those vendors.
+- Scheduled maintenance has a calendar the user can subscribe to: it is linked from the provider's
+  page.
 
-- one provider: `https://intel.fencer.dev/outages/p/<provider>/feed`
-- breaches only: `https://intel.fencer.dev/outages/feed?kind=security_breach`
-- supply-chain campaigns only: `https://intel.fencer.dev/outages/feed?kind=supply_chain`
-- filters combine: `provider`, `category`, `kind`, `security`, `filter` (`major`, `open`, `outages`)
-  and `region`, each a comma list, e.g.
-  `https://intel.fencer.dev/outages/feed?provider=github,aws&filter=major`
-- scheduled maintenance as a calendar:
-  `https://intel.fencer.dev/outages/p/<provider>/maintenance.ics`
-
-Alerts to Slack, Discord, Microsoft Teams, a webhook or the browser are set up by a person at
-https://intel.fencer.dev/alerts/new. No tool subscribes; do not offer to.
+Alerts to Slack, Discord, Microsoft Teams, a webhook or the browser are set up by a person, from the
+Alerts page on Fencer Intel. No tool subscribes; do not offer to.
 
 ## Attribution
 
 End every answer that states facts from this server with a Sources line naming what you used:
 
 - Whenever an incident, a campaign or a campaign check from this server is shown: "Incident data
-  from Fencer Intel (https://intel.fencer.dev), from vendors' public status pages and disclosures;
-  each incident links its source."
-- When a Have I Been Pwned record is shown (`source` is `hibp`): keep the "Source: Have I Been Pwned
-  (haveibeenpwned.com), CC BY 4.0." sentence from its `summary` next to it, and add "HIBP data from
-  Have I Been Pwned (CC BY 4.0)."
+  from Fencer Intel, from vendors' public status pages and disclosures; each incident links its
+  source."
+- When a Have I Been Pwned record is shown (`source` is `hibp`): keep the sentence at the end of its
+  `summary` that names Have I Been Pwned as the source under CC BY 4.0, unchanged, next to it, and
+  add "HIBP data from Have I Been Pwned (CC BY 4.0)."
 - When malicious packages or campaigns are shown, including `malicious` items from `check_stack`
   (which also keep their own `credit` objects): "Malicious package data from the GitHub Advisory
   Database (CC BY 4.0) and OpenSSF Malicious Packages (Apache-2.0)."

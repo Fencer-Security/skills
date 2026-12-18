@@ -74,6 +74,9 @@ The Claude plugin directory scans every file in a plugin, including prose. Keep 
     | `repository`        | `https://github.com/Fencer-Security/skills`           |
     | `documentationUrl`  | the plugin's directory on GitHub (same as `homepage`) |
 
+    A plugin in `WEB_ADDRESS_FREE` (see below) keeps only the four listing fields and drops
+    `repository`, `homepage` and `author.url`.
+
     Vulnerability reports go to `security@fencer.dev` (see `SECURITY.md`), not the support address.
 
 - **No images or fonts:** don't ship image or font files in a plugin, and don't set `icon`. The
@@ -114,6 +117,15 @@ The Claude plugin directory scans every file in a plugin, including prose. Keep 
       `README.md`, which is not part of any plugin, and link `README.md#setup` from the plugin.
     - If a word truly can't go, add it to `APPEALS` in `scripts/validate_manifests.py` with the
       reason, and use that reason in the directory appeal.
+
+- **No web addresses in changed text:** on an update, the directory sends every changed file that
+  holds a web address, link or download to manual review ("Text changed in a plugin with commands").
+  It refused `fencer-intel` 0.2.0 that way. A plugin in `WEB_ADDRESS_FREE` in
+  `scripts/validate_manifests.py` keeps web addresses only in `README.md`, `.mcp.json` and the
+  plugin.json listing fields. Its skills cite the link fields their MCP tools return (`url`, `page`,
+  `feed`) and name sites in words. When the MCP server is not connected, a skill stops and says so;
+  it does not fetch the site instead. Add each plugin to the set when its next update clears its
+  addresses.
 
 ### No scripts in directory-bound plugins
 
