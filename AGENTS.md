@@ -13,6 +13,8 @@ frontmatter).
 
 ```
 .claude-plugin/marketplace.json   # Claude Code marketplace catalog
+.cursor-plugin/plugin.json        # Cursor manifest for fencer-intel (see "Cursor")
+assets/logo.svg                   # logo for the Cursor manifest
 plugins/<plugin>/
   .claude-plugin/plugin.json      # Claude Code plugin manifest
   .codex-plugin/plugin.json       # Codex plugin manifest (mirrors Claude manifest)
@@ -148,6 +150,14 @@ project page. Don't spell out a setup command. The Fencer Go CLI is not bundled 
 Register servers in `.mcp.json` at the plugin root. Claude Code loads that file by default, so the
 manifest doesn't point at it and no plugin text names it. Setup for clients that need it by hand
 (Codex, other MCP clients) goes in the repo-root `README.md`.
+
+### Cursor
+
+The repo is a single Cursor plugin, `fencer-intel`. Its manifest is at the repo root, not in
+`plugins/intel`, because the Claude plugin directory refuses its logo, its web addresses and the
+name of the MCP config file. It points at `plugins/intel` for the skills and the MCP server, so
+there is one copy of each. Bump its `version` with the Claude and Codex manifests; a test compares
+them.
 
 ## Local validation
 

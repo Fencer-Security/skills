@@ -41,5 +41,5 @@ repos:
             name: validate marketplace + plugin manifests + SKILL.md
             entry: ./scripts/validate_manifests.py
             language: system
-            files: (^\.claude-plugin/.+\.json$|^plugins/.+/(plugin\.json|SKILL\.md)$)
+            files: (^\.(claude|cursor)-plugin/.+\.json$|^plugins/.+/(plugin\.json|SKILL\.md)$)
             pass_filenames: false

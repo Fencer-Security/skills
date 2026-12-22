@@ -246,6 +246,8 @@ def main() -> int:
         errors += validate_json(plugin_json, PLUGIN_SCHEMA)
     for plugin_json in REPO.glob("plugins/*/.codex-plugin/plugin.json"):
         errors += validate_json(plugin_json, PLUGIN_SCHEMA)
+    for plugin_json in REPO.glob(".cursor-plugin/plugin.json"):
+        errors += validate_json(plugin_json, PLUGIN_SCHEMA)
 
     for skill_md in REPO.glob("plugins/*/skills/*/SKILL.md"):
         errors += validate_skill(skill_md)
