@@ -1,0 +1,30 @@
+{
+  "name": "fencer-intel",
+  "displayName": "Fencer Intel",
+  "description": "Vulnerabilities, malicious packages, vendor breaches and outages from the public Fencer Intel feed over MCP.",
+  "version": "0.2.4",
+  "author": {
+    "name": "Fencer",
+    "email": "support@fencer.dev"
+  },
+  "homepage": "https://intel.fencer.dev",
+  "repository": "https://github.com/Fencer-Security/skills",
+  "license": "Apache-2.0",
+  "logo": "assets/logo.svg",
+  "keywords": [
+    "intel",
+    "vulnerabilities",
+    "cve",
+    "ghsa",
+    "osv",
+    "kev",
+    "epss",
+    "malware",
+    "supply-chain",
+    "breaches",
+    "outages",
+    "mcp"
+  ],
+  "skills": "./plugins/intel/skills/",
+  "mcpServers": "./plugins/intel/.mcp.json"
+}

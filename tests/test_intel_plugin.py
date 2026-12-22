@@ -113,6 +113,18 @@ def test_manifests_match_and_leave_mcp_to_the_default_file() -> None:
     assert "mcpServers" not in manifest
 
 
+def test_cursor_manifest_points_at_the_plugin() -> None:
+    manifest = json.loads((PLUGIN / ".claude-plugin" / "plugin.json").read_text())
+    cursor = json.loads((ROOT / ".cursor-plugin" / "plugin.json").read_text())
+    for field in ("name", "description", "version", "license", "keywords"):
+        assert cursor[field] == manifest[field], field
+    assert (ROOT / cursor["skills"]).resolve() == PLUGIN / "skills"
+    assert (ROOT / cursor["mcpServers"]).resolve() == PLUGIN / ".mcp.json"
+    assert (ROOT / cursor["logo"]).is_file()
+    # Inside the plugin, this manifest would trip the Claude directory's checks on its text.
+    assert not (PLUGIN / ".cursor-plugin").exists()
+
+
 def test_marketplace_and_readme_list_the_plugin() -> None:
     market = json.loads((ROOT / ".claude-plugin" / "marketplace.json").read_text())
     entry = next(plugin for plugin in market["plugins"] if plugin["name"] == "fencer-intel")

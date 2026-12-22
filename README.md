@@ -46,6 +46,12 @@ codex mcp add fencer-intel --url https://intel.fencer.dev/mcp
 The `SKILL.md` files also conform to the open [Agent Skills](https://agentskills.io) standard, so
 you can drop one into `~/.agents/skills/` for Codex CLI, Claude Code, Gemini CLI, or Copilot.
 
+### Cursor
+
+The Cursor manifest in [`.cursor-plugin/plugin.json`](.cursor-plugin/plugin.json) packages
+`fencer-intel` only: its six skills and its MCP server. To use the server without the plugin, add
+the config below to `~/.cursor/mcp.json`.
+
 ### Other MCP clients
 
 To use the Fencer Intel server without the skills, add them to your client's MCP config:
